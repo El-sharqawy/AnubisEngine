@@ -11,7 +11,7 @@
 #include <chrono>
 #include <mutex>
 
-class CLogManager
+class CLogManager : public CSingleton<CLogManager>
 {
 public:
 	/**
@@ -255,17 +255,17 @@ private:
 };
 
 #if defined(_WIN32) || defined(_WIN64)
-#define syserrc(fmt, ...) CServiceLocator::Get<CLogManager>().SysErrorC(__FILE__,__FUNCTION__, __LINE__, fmt, __VA_ARGS__)
-#define syslogc(fmt, ...) CServiceLocator::Get<CLogManager>().SysLogC(__FILE__,__FUNCTION__, __LINE__, fmt, __VA_ARGS__)
-#define syserr(fmt, ...) CServiceLocator::Get<CLogManager>().SysError(__FILE__,__FUNCTION__, __LINE__, fmt, __VA_ARGS__)
-#define syslog(fmt, ...) CServiceLocator::Get<CLogManager>().SysLog(__FILE__,__FUNCTION__, __LINE__, fmt, __VA_ARGS__)
-#define syswarn(fmt, ...) CServiceLocator::Get<CLogManager>().SysWarn  (__FILE__, __FUNCTION__, __LINE__, fmt, __VA_ARGS__)
-#define WriteLog(fmt, ...) CServiceLocator::Get<CLogManager>().Log(fmt, __VA_ARGS__)
+#define syserrc(fmt, ...) CLogManager::Instance().SysErrorC(__FILE__,__FUNCTION__, __LINE__, fmt, __VA_ARGS__)
+#define syslogc(fmt, ...) CLogManager::Instance().SysLogC(__FILE__,__FUNCTION__, __LINE__, fmt, __VA_ARGS__)
+#define syserr(fmt, ...) CLogManager::Instance().SysError(__FILE__,__FUNCTION__, __LINE__, fmt, __VA_ARGS__)
+#define syslog(fmt, ...) CLogManager::Instance().SysLog(__FILE__,__FUNCTION__, __LINE__, fmt, __VA_ARGS__)
+#define syswarn(fmt, ...) CLogManager::Instance().SysWarn  (__FILE__, __FUNCTION__, __LINE__, fmt, __VA_ARGS__)
+#define WriteLog(fmt, ...) CLogManager::Instance().Log(fmt, __VA_ARGS__)
 #else
-#define syserrc(fmt, args...) CServiceLocator::Get<CLogManager>().SysErrorC(__FILE__,__FUNCTION__, __LINE__, fmt, ##args)
-#define syslogc(fmt, args...) CServiceLocator::Get<CLogManager>().SysLogC(__FILE__,__FUNCTION__, __LINE__, fmt, ##args)
-#define syserr(fmt, args...) CServiceLocator::Get<CLogManager>().SysError(__FILE__,__FUNCTION__, __LINE__, fmt, ##args)
-#define syslog(fmt, args...) CServiceLocator::Get<CLogManager>().SysLog(__FILE__,__FUNCTION__, __LINE__, fmt, ##args)
-#define syswarn(fmt, args...) CServiceLocator::Get<CLogManager>().SysWarn  (__FILE__, __FUNCTION__, __LINE__, fmt, ##args)
-#define log(fmt, args...) CServiceLocator::Get<CLogManager>().Log(fmt, ##args)
+#define syserrc(fmt, args...) CLogManager::Instance().SysErrorC(__FILE__,__FUNCTION__, __LINE__, fmt, ##args)
+#define syslogc(fmt, args...) CLogManager::Instance().SysLogC(__FILE__,__FUNCTION__, __LINE__, fmt, ##args)
+#define syserr(fmt, args...) CLogManager::Instance().SysError(__FILE__,__FUNCTION__, __LINE__, fmt, ##args)
+#define syslog(fmt, args...) CLogManager::Instance().SysLog(__FILE__,__FUNCTION__, __LINE__, fmt, ##args)
+#define syswarn(fmt, args...) CLogManager::Instance().SysWarn  (__FILE__, __FUNCTION__, __LINE__, fmt, ##args)
+#define log(fmt, args...) CLogManager::Instance().Log(fmt, ##args)
 #endif	// __WIN32__

@@ -128,6 +128,11 @@ void CVulkanRenderDevice::EndFrame()
 
 void CVulkanRenderDevice::Present()
 {
+	if (m_vkCurrentCommandBuffer == VK_NULL_HANDLE)
+	{
+		return;
+	}
+
 	ICommandList* cmd = GetCommandList();
 	m_pVulkanRenderer->Present();
 

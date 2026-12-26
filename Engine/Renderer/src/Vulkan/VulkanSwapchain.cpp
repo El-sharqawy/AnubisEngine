@@ -22,7 +22,7 @@ bool CVulkanSwapchain::InitializeSwapchain()
 	swapChainCreateInfo.surface = context.surface;
 	
 	uint32_t imageCount = swapChainDetails.capabilities.minImageCount + 1;
-	if (swapChainDetails.capabilities.maxImageCount > 0 && swapChainDetails.capabilities.maxImageCount > imageCount)
+	if (swapChainDetails.capabilities.maxImageCount > 0 && imageCount < swapChainDetails.capabilities.maxImageCount)
 	{
 		imageCount = swapChainDetails.capabilities.maxImageCount;
 	}
@@ -459,7 +459,7 @@ VkSurfaceFormatKHR CVulkanSwapchain::ChooseSurfaceFormat(const std::vector<VkSur
 		{
 			return format;
 		}
-		else if (format.format == VK_FORMAT_R8G8B8A8_SRGB && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+		else if (format.format == VK_FORMAT_B8G8R8A8_SRGB && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
 		{
 			return (format);
 		}
@@ -469,17 +469,22 @@ VkSurfaceFormatKHR CVulkanSwapchain::ChooseSurfaceFormat(const std::vector<VkSur
 
 VkPresentModeKHR CVulkanSwapchain::ChoosePresentMode(const std::vector<VkPresentModeKHR>& presentModes)
 {
-	for (auto& presentMode : presentModes)
+	for (VkPresentModeKHR presentMode : presentModes)
 	{
 		if (presentMode == VK_PRESENT_MODE_MAILBOX_KHR)
 		{
 			return presentMode;
 		}
-		else if (presentMode == VK_PRESENT_MODE_FIFO_KHR)
+	}
+
+	for (VkPresentModeKHR presentMode : presentModes)
+	{
+		if (presentMode == VK_PRESENT_MODE_FIFO_KHR)
 		{
 			return presentMode;
 		}
 	}
+
 	return presentModes.at(0);
 }
 

@@ -382,17 +382,10 @@ void CVulkanRenderer::FreeCommandBuffers()
 
 bool CVulkanRenderer::RecreateSwapchain()
 {
-	FreeCommandBuffers();
-
 	auto& renderDev = CServiceLocator::Get<CIRenderDevice>();
 	auto& vkRenderDevice = static_cast<CVulkanRenderDevice&>(renderDev);
 
 	if (!vkRenderDevice.RecreateSwapchain())
-	{
-		return (false);
-	}
-
-	if (!CreateCommandBuffers())
 	{
 		return (false);
 	}

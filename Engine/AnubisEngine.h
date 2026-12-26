@@ -59,8 +59,6 @@ protected:
 	// Core
 	CServiceLocator service_locator;
 	CEventBus event_bus;
-
-	// Managers are plain stack objects — no singleton
 	CMemoryManager memory_manager;
 	CLogManager log_manager;
 

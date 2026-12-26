@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ServiceLocator.h"
+#include "Singleton.h"
 #include "CorePlatform.h"
 #include "MemoryTags.h"
 #include <atomic>
@@ -44,7 +44,7 @@ typedef struct alignas(16) SMemoryBlockHeader
 } TMemoryBlockHeader;
 
 // Service Locator, Memory Manager
-class CMemoryManager
+class CMemoryManager : public CSingleton<CMemoryManager>
 {
 public:
 	// Now = default truly works because all members handle their own init

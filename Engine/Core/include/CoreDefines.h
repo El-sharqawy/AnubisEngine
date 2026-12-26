@@ -12,23 +12,33 @@
 
 // Arrays/Bytes
 #define AnubisMalloc(size, tag, align) CServiceLocator::Get<CMemoryManager>().TrackedMalloc(MEM_FUNC, "raw_bytes", size, tag, align)
-#define AnubisMallocArray(size, count, tag, align) CServiceLocator::Get<CMemoryManager>().TrackedMalloc(MEM_FUNC, "raw_bytes []", sizeof(type) * (count), tag, align)
+#define AnubisMallocArray(type, count, tag, align) CServiceLocator::Get<CMemoryManager>().TrackedMalloc(MEM_FUNC, "raw_bytes []", sizeof(type) * (count), tag, align)
 #define AnubisCalloc(count, size, tag, align) CServiceLocator::Get<CMemoryManager>().TrackedCalloc(MEM_FUNC, "raw_bytes", count, size, tag, align)
 
 // Reallocation (Pass NULL for typeName to keep the old one)
-#define AnubisRealloc(ptr, size) CServiceLocator::Get<CMemoryManager>().TrackedRealloc(MEM_FUNC, ptr, size);
+#define AnubisRealloc(ptr, size) CServiceLocator::Get<CMemoryManager>().TrackedRealloc(MEM_FUNC, ptr, size)
 
 // Strings
 #define AnubisStrdup(szSource, tag) CServiceLocator::Get<CMemoryManager>().TrackedStrdup(MEM_FUNC, szSource, "strdup(" #szSource ")", tag)
 
 // Cleanup
-#define AnubisFree(ptr) CServiceLocator::Get<CMemoryManager>().TrackedFree(MEM_FUNC, (void*)(ptr)); (ptr) = nullptr
+#define AnubisFree(ptr) \
+    do { \
+        CServiceLocator::Get<CMemoryManager>().TrackedFree(MEM_FUNC, (void*)(ptr)); \
+        (ptr) = nullptr; \
+    } while (0)
 
 #define AnubisNew(type, tag, ...) CServiceLocator::Get<CMemoryManager>().TrackedNew<type>(MEM_FUNC, tag, ##__VA_ARGS__)
 
 #define AnubisDelete(ptr) CServiceLocator::Get<CMemoryManager>().TrackedDelete(MEM_FUNC, ptr); (ptr) = nullptr
 
-#define AnubisSafeDelete(ptr) if (ptr) CServiceLocator::Get<CMemoryManager>().TrackedDelete(MEM_FUNC, ptr); (ptr) = nullptr
+#define AnubisSafeDelete(ptr) \
+    do { \
+        if (ptr) { \
+            CServiceLocator::Get<CMemoryManager>().TrackedDelete(MEM_FUNC, ptr); \
+            (ptr) = nullptr; \
+        } \
+    } while (0)
 
 #define AnubisNewArray(type, count, tag, align) CServiceLocator::Get<CMemoryManager>().TrackedNewArray<type>(MEM_FUNC, count, tag, align)
 
