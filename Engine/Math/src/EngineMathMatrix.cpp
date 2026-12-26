@@ -45,7 +45,7 @@ SMatrix4x4 EngineMath::Inverse(const SMatrix4x4& mat4)
 	const float Coef06 = mat4[1][1] * mat4[3][3] - mat4[3][1] * mat4[1][3];
 	const float Coef07 = mat4[1][1] * mat4[2][3] - mat4[2][1] * mat4[1][3];
 
-	const float Coef08 = mat4[2][1] * mat4[3][2] - mat4[3][1] * mat4[2][3];
+	const float Coef08 = mat4[2][1] * mat4[3][2] - mat4[3][1] * mat4[2][2];
 	const float Coef10 = mat4[1][1] * mat4[3][2] - mat4[3][1] * mat4[1][2];
 	const float Coef11 = mat4[1][1] * mat4[2][2] - mat4[2][1] * mat4[1][2];
 
@@ -88,6 +88,11 @@ SMatrix4x4 EngineMath::Inverse(const SMatrix4x4& mat4)
 	const SVector4Df Dot0 = SVector4Df(mat4[0]) * Row0;
 
 	const float Dot1 = (Dot0.x + Dot0.y) + (Dot0.z + Dot0.w);
+
+	if (std::abs(Dot1) < 1e-8f)
+	{
+		return SMatrix4x4(0.0f);
+	}
 
 	const float OneOverDeterminant = 1.0f / Dot1;
 
@@ -1160,9 +1165,9 @@ Vector3D EngineMath::ExtractScale(const Matrix4& m)
 
 float EngineMath::GetMaxAxisScale(const Matrix4& m)
 {
-	const float sx = std::sqrt(m[0][0] * m[0][0] + m[1][0] * m[1][0] + m[2][0] * m[2][0]);
-	const float sy = std::sqrt(m[0][1] * m[0][1] + m[1][1] * m[1][1] + m[2][1] * m[2][1]);
-	const float sz = std::sqrt(m[0][2] * m[0][2] + m[1][2] * m[1][2] + m[2][2] * m[2][2]);
+	const float sx = std::sqrt(m[0][0] * m[0][0] + m[0][1] * m[0][1] + m[0][2] * m[0][2]);
+	const float sy = std::sqrt(m[1][0] * m[1][0] + m[1][1] * m[1][1] + m[1][2] * m[1][2]);
+	const float sz = std::sqrt(m[2][0] * m[2][0] + m[2][1] * m[2][1] + m[2][2] * m[2][2]);
 
 	return std::fmax(sx, std::fmax(sy, sz));
 }

@@ -1,11 +1,6 @@
 #include "Stdafx.h"
 #include "Time/TimerManager.h"
 
-CTimerManager::CTimerManager()
-{
-	Initialize();
-}
-
 /**
  * @brief Initializes the timer, setting start and last time points.
  */
@@ -26,6 +21,9 @@ void CTimerManager::Initialize()
 	m_dFPS = 0.0;
 }
 
+/**
+ * @brief Cleans up any resources used by the timer manager.
+ */
 void CTimerManager::Destroy()
 {
 	// No dynamic resources to clean up in this implementation
@@ -75,6 +73,9 @@ void CTimerManager::Update()
 	}
 }
 
+/**
+ * @brief Limit The Application Frame Rate Per Second into given number max
+ */
 void CTimerManager::LimitFrameRate(int32_t iTargetFPS)
 {
 	if (iTargetFPS <= 0)
@@ -96,15 +97,14 @@ void CTimerManager::LimitFrameRate(int32_t iTargetFPS)
 	{
 		double timeToWait = targetFrameTime - timeUsed;
 
-		// --- Hybrid Sleep Strategy ---
-
-		// 2. Hybrid Sleep (Saves CPU, maintains precision)
-		if (timeToWait > 0.002) // If more than 2ms left, sleep
+		// Sleep for most of the remaining time, leaving ~1ms for spin-wait precision
+		if (timeToWait > 0.0015) // If more than 1.5ms left, sleep
 		{
-			std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int64_t>((timeToWait - 0.001) * 1000)));
+			const int64_t sleepUs = static_cast<int64_t>((timeToWait - 0.001) * 1'000'000.0);
+			SleepMicroseconds(sleepUs);
 		}
 
-		// B. Spin-lock for the final micro-precision
+		// Spin-wait for the final microsecond precision
 		// This burns a tiny bit of CPU to ensure we hit the exact microsecond
 		while (std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - m_tFrameStart).count() < targetFrameTime)
 		{
@@ -192,4 +192,51 @@ float CTimerManager::GetElapsedTimeMSF() const
 float CTimerManager::GetFPSF() const
 {
 	return static_cast<float>(m_dFPS);
+}
+
+/**
+ * @brief If FPS Got Updated in the current Frame
+ */
+bool CTimerManager::HasFPSUpdatedThisFrame() const
+{
+	return m_bFpsUpdatedThisFrame;
+}
+
+/**
+ * @brief Sleep for a given MicroSeconds
+ */
+void CTimerManager::SleepMicroseconds(int64_t microseconds)
+{
+	if (microseconds <= 0)
+	{
+		return;
+	}
+
+#if defined(ANUBIS_PLATFORM_WINDOWS)
+	struct SWinHighResTimer
+	{
+		HANDLE handle = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+		~SWinHighResTimer()
+		{
+			if (handle)
+			{
+				CloseHandle(handle);
+			}
+		}
+	};
+
+	static thread_local SWinHighResTimer timer;
+	if (timer.handle)
+	{
+		LARGE_INTEGER dueTime{};
+		dueTime.QuadPart = -(microseconds * 10); // negative = relative, in 100ns units
+		if (SetWaitableTimer(timer.handle, &dueTime, 0, nullptr, nullptr, FALSE))
+		{
+			WaitForSingleObject(timer.handle, INFINITE);
+			return;
+		}
+	}
+#endif
+
+	std::this_thread::sleep_for(std::chrono::microseconds(microseconds));
 }

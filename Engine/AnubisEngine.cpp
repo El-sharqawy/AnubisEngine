@@ -9,7 +9,7 @@ bool CAnubisEngine::Initialize(const EGraphicsAPI& api)
 {
 	m_eGraphicsAPI = api;
 	m_bIsRunning = true;
-	m_bLimitFPS = false;
+	m_bLimitFPS = true;
 
 	m_iTargetFPS = 240;
 

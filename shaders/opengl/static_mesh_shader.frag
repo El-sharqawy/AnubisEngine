@@ -12,5 +12,11 @@ layout(binding = 5) uniform sampler2D uNormalMap;
 
 void main()
 {
-    outColor = texture(uDiffuseMap, fragTexCoord);
+    vec4 texColor = texture(uDiffuseMap, fragTexCoord);
+    vec3 color = texColor.rgb;
+    // (Future lighting / PBR calculations happen here in linear space)
+
+    // Linear -> sRGB (for UNORM swapchains)
+    color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
+    outColor = vec4(color, texColor.a);
 }

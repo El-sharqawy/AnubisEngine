@@ -22,7 +22,7 @@ bool CVulkanSwapchain::InitializeSwapchain()
 	swapChainCreateInfo.surface = context.surface;
 	
 	uint32_t imageCount = swapChainDetails.capabilities.minImageCount + 1;
-	if (swapChainDetails.capabilities.maxImageCount > 0 && imageCount < swapChainDetails.capabilities.maxImageCount)
+	if (swapChainDetails.capabilities.maxImageCount > 0 && imageCount > swapChainDetails.capabilities.maxImageCount)
 	{
 		imageCount = swapChainDetails.capabilities.maxImageCount;
 	}
@@ -66,7 +66,7 @@ bool CVulkanSwapchain::InitializeSwapchain()
 	m_vkSwapchainExtent = extent;
 
 	// Get Swapchain Images
-	uint32_t swapChainCount;
+	uint32_t swapChainCount = 0;
 	vkGetSwapchainImagesKHR(context.device, m_vkSwapchain, &swapChainCount, VK_NULL_HANDLE);
 	m_vkvSwapchainImages.resize(swapChainCount);
 	vkGetSwapchainImagesKHR(context.device, m_vkSwapchain, &swapChainCount, m_vkvSwapchainImages.data());
@@ -81,7 +81,7 @@ bool CVulkanSwapchain::CreateImageViews()
 	auto& context = vkRenderDevice.GetContext();
 
 	m_vkvSwapChainImageViews.resize(m_vkvSwapchainImages.size());
-	for (int32_t i = 0; i < m_vkvSwapchainImages.size(); i++)
+	for (size_t i = 0; i < m_vkvSwapchainImages.size(); i++)
 	{
 		VkImageViewCreateInfo imageViewInfo{};
 		imageViewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -453,39 +453,63 @@ VkFramebuffer CVulkanSwapchain::GetFramebuffer(uint32_t imageIndex) const
 
 VkSurfaceFormatKHR CVulkanSwapchain::ChooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& vFormats)
 {
+	if (vFormats.empty())
+	{
+		syserr("ChooseSurfaceFormat: vFormats is empty!");
+		return { VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR };
+	}
+
+	// Legacy Vulkan driver behavior: single VK_FORMAT_UNDEFINED means any format is supported
+	if (vFormats.size() == 1 && vFormats[0].format == VK_FORMAT_UNDEFINED)
+	{
+		return { VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR };
+	}
+
 	for (auto& format : vFormats)
 	{
-		if (format.format == VK_FORMAT_R8G8B8A8_SRGB && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+		if (format.format == VK_FORMAT_R8G8B8A8_UNORM && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
 		{
 			return format;
 		}
-		else if (format.format == VK_FORMAT_B8G8R8A8_SRGB && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+		if (format.format == VK_FORMAT_B8G8R8A8_UNORM && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
 		{
 			return (format);
 		}
 	}
-	return vFormats.at(0);
+
+	// Skip any accidental VK_FORMAT_UNDEFINED entries when falling back
+	for (const auto& format : vFormats)
+	{
+		if (format.format != VK_FORMAT_UNDEFINED)
+		{
+			return format;
+		}
+	}
+
+	syserr("ChooseSurfaceFormat: Only VK_FORMAT_UNDEFINED entries found (vFormats size: %zu)", vFormats.size());
+	return { VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR };
 }
 
 VkPresentModeKHR CVulkanSwapchain::ChoosePresentMode(const std::vector<VkPresentModeKHR>& presentModes)
 {
-	for (VkPresentModeKHR presentMode : presentModes)
+	// Uncapped (matches glfwSwapInterval(0) in OpenGL; may tear)
+	for (const auto& mode : presentModes)
 	{
-		if (presentMode == VK_PRESENT_MODE_MAILBOX_KHR)
+		if (mode == VK_PRESENT_MODE_IMMEDIATE_KHR)
 		{
-			return presentMode;
+			return mode;
+		}
+	}
+	// Uncapped rendering without tearing (triple-buffered)
+	for (const auto& mode : presentModes)
+	{
+		if (mode == VK_PRESENT_MODE_MAILBOX_KHR)
+		{
+			return mode;
 		}
 	}
 
-	for (VkPresentModeKHR presentMode : presentModes)
-	{
-		if (presentMode == VK_PRESENT_MODE_FIFO_KHR)
-		{
-			return presentMode;
-		}
-	}
-
-	return presentModes.at(0);
+	return VK_PRESENT_MODE_FIFO_KHR; // Always supported by the Vulkan spec
 }
 
 VkExtent2D CVulkanSwapchain::ChooseExtent(const VkSurfaceCapabilitiesKHR& capabilities)

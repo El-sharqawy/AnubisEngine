@@ -843,7 +843,7 @@ bool COpenGLRenderDevice::LoadExtensions()
 
 	// Match Vulkan matrix, depth [0 .. 1]
 	glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
-	glEnable(GL_FRAMEBUFFER_SRGB);
+	// glEnable(GL_FRAMEBUFFER_SRGB);
 
 	return (true);
 }

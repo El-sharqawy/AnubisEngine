@@ -18,6 +18,7 @@ add_subdirectory(Extern/include/stb_image)
 # Options to enable/disable executables if you want
 option(ANUBIS_BUILD_SANDBOX "Build Sandbox executable" ON)
 option(ANUBIS_BUILD_EDITOR "Build Editor executable" OFF)
+option(ANUBIS_BUILD_TESTS "Build unit tests" ON)
 
 # Engine library (must be added first so Sandbox/Editor can link it)
 add_subdirectory(Engine)
@@ -29,5 +30,10 @@ endif()
 
 if (ANUBIS_BUILD_EDITOR)
     add_subdirectory(Editor)
+endif()
+
+if (ANUBIS_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(Tests)
 endif()
 

@@ -132,7 +132,7 @@ SQuaternion EngineMath::Normalize(const SQuaternion& quat)
  */
 SQuaternion EngineMath::Identity()
 {
-	return SQuaternion(0.0f, 0.0f, 0.0f, 1.0f);
+	return SQuaternion(1.0f, 0.0f, 0.0f, 0.0f);
 }
 
 /**
