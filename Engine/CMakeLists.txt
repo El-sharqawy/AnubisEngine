@@ -74,32 +74,30 @@ add_subdirectory(Scene)
 add_subdirectory(Terrain)
 
 if (WIN32)
+target_link_directories(Engine PRIVATE
+        "${CMAKE_SOURCE_DIR}/Extern/lib/vulkan"
+        $<$<CONFIG:Debug>:${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Debug>
+        $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Release>
+)
 target_link_libraries(Engine PRIVATE 
     # Vulkan Library
-    $<$<CONFIG:Debug>:"${CMAKE_SOURCE_DIR}/Extern/lib/vulkan/vulkan-1"> # .lib
-    $<$<CONFIG:Release>:"${CMAKE_SOURCE_DIR}/Extern/lib/vulkan/vulkan-1"> # .lib
+    vulkan-1
 
-    # External libraries (Windows specific)
-    $<$<CONFIG:Debug>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Debug/glfw3_d"> # .lib
-    $<$<CONFIG:Release>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Release/glfw3"> # .lib
+    # GLFW
+    $<$<CONFIG:Debug>:glfw3_d>
+    $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:glfw3>
 
-    # Assimp Library and Mesh Parts
-    $<$<CONFIG:Debug>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Debug/assimp-vc145-mtd"> # .lib
-    $<$<CONFIG:Release>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Release/assimp-vc145-mt"> # .lib
-    $<$<CONFIG:Debug>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Debug/zlibstatic_mtd"> # .lib
-    $<$<CONFIG:Release>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Release/zlibstatic_mt"> # .lib
+    # Assimp + zlib
+    $<$<CONFIG:Debug>:assimp-vc145-mtd zlibstatic_mtd>
+    $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:assimp-vc145-mt zlibstatic_mt>
 
     # Python
-    $<$<CONFIG:Debug>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Debug/python3_d"> # .lib
-    $<$<CONFIG:Release>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Release/python3"> # .lib
-    $<$<CONFIG:Debug>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Debug/python314_d"> # .lib
-    $<$<CONFIG:Release>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Release/python314"> # .lib
+    $<$<CONFIG:Debug>:python3_d python314_d>
+    $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:python3 python314>
 
     # FreeType GL
-    $<$<CONFIG:Debug>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Debug/freetype_d"> # .lib
-    $<$<CONFIG:Release>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Release/freetype"> # .lib
-    $<$<CONFIG:Debug>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Debug/freetypegl_d"> # .lib
-    $<$<CONFIG:Release>:"${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Release/freetypegl"> # .lib
+    $<$<CONFIG:Debug>:freetype_d freetypegl_d>
+    $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:freetype freetypegl>
 
     # Other standard Windows system 
     opengl32.lib

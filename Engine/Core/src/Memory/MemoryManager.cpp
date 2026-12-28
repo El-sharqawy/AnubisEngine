@@ -406,6 +406,61 @@ uint64_t CMemoryManager::GetAllocationCount() const
 	return allocationCount.load();
 }
 
+void CMemoryManager::DumpGPULeaks()
+{
+	std::lock_guard<std::mutex> lock(m_lock);
+
+	if (currentUsageGPU == 0)
+	{
+		syslog("No GPU leaks detected! Great job.");
+	}
+	else
+	{
+		std::string currentAllocatedString = FormatBytes(currentUsageGPU.load());
+
+		syslog("--- GPU MEMORY LEAK REPORT ---");
+		syslogc("Leak: %s allocated", currentAllocatedString.c_str());
+	}
+}
+
+void CMemoryManager::PrintGPUData()
+{
+	std::lock_guard<std::mutex> lock(m_lock);
+
+	syslogc("--- MEMORY MANAGER REPORT ---");
+	syslogc("Allocation Count: %llu", allocationCountGPU.load());
+
+	std::string currentAllocatedString = FormatBytes(currentUsageGPU.load());
+	std::string totalFreedString = FormatBytes(totalFreedGPU.load());
+	std::string peakString = FormatBytes(peakUsageGPU.load());
+
+	syslogc("Current Usage: %s", currentAllocatedString.c_str());
+	syslogc("Current Total Freed: %s", totalFreedString.c_str());
+	syslogc("Peak Usage: %s", peakString.c_str());
+}
+
+void CMemoryManager::AllocateGPUMemory(const uint64_t allocated, const EMemoryTags memTag)
+{
+	std::lock_guard<std::mutex> lock(m_lock);
+
+	currentUsageGPU += allocated;
+	allocationCountGPU++;
+	if (currentUsageGPU > peakUsageGPU)
+	{
+		peakUsageGPU = currentUsageGPU.load();
+	}
+	usageByTagGPU[memTag] += allocated;
+}
+
+void CMemoryManager::FreeGPUMemory(const uint64_t allocated, const EMemoryTags memTag)
+{
+	std::lock_guard<std::mutex> lock(m_lock);
+
+	currentUsageGPU -= allocated;
+	allocationCountGPU--;
+	usageByTagGPU[memTag] -= allocated;
+}
+
 const char* CMemoryManager::FormatMemorySize(uint64_t bytes)
 {
 	static char buffer[32]; // Static buffer for quick logging (not thread-safe!)

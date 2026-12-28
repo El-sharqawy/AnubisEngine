@@ -365,6 +365,7 @@ FodyWeavers.xsd
 # Other Types
 Assets/
 Characters/
+build/
 *.exe
 *.ini
 *.obj

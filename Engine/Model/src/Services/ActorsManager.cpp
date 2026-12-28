@@ -69,7 +69,7 @@ bool CActorsManager::LoadActor(const std::string& stActorName)
 	}
 
 	const std::string& stMeshPath = actorData->second.stFilePath;
-	auto& assimpImporter = CServiceLocator::Get<CAssimpModelImporter>();
+	CAssimpModelImporter& assimpImporter = CServiceLocator::Get<CAssimpModelImporter>();
 	auto pNewActorAsset = assimpImporter.ImportActorAsset(stMeshPath, { actorData->second.bFlipUVs });
 
 	if (!pNewActorAsset)

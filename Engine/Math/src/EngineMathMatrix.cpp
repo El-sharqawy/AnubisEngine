@@ -89,7 +89,7 @@ SMatrix4x4 EngineMath::Inverse(const SMatrix4x4& mat4)
 
 	const float Dot1 = (Dot0.x + Dot0.y) + (Dot0.z + Dot0.w);
 
-	if (std::abs(Dot1) < 1e-8f)
+	if (std::abs(Dot1) < MATRIX_EPSILON)
 	{
 		return SMatrix4x4(0.0f);
 	}

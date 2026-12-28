@@ -44,6 +44,7 @@ private:
     void FreeCommandBuffers();
     bool RecreateSwapchain();
     bool CreateFrameDescriptorContext();
+    bool CreateBonesDescriptorContext();
     void UpdateRendererBuffers();
 
 private:
@@ -55,8 +56,9 @@ private:
     bool m_bFramebufferResized = false;
     std::vector<SRenderInstance> m_vRenderItems = {};
 
-    // Camera Matrix
+    // Camera Matrix & Skinning Bones
     std::unique_ptr<CVulkanDescriptorContext> m_pFrameDescriptorContext;
+    std::unique_ptr<CVulkanDescriptorContext> m_pBonesBindingContext;
     std::vector<IBuffer*> m_vCameraUBO = {};
     std::vector<IBuffer*> m_vJointsBuffer = {};
 };

@@ -17,13 +17,36 @@
 #include "Services/ActorsManager.h"
 #include "Core/SceneManager.h"
 
+/**
+ * @brief Enables debug logs if defined.
+ *
+ * This macro is used to conditionally compile debug logging functionality.
+ * When defined, it enables detailed logging for debugging purposes.
+ */
 #define ENABLE_DEBUG_LOGS
 
+/**
+ * @brief Retrieves the graphics API used by the render device.
+ *
+ * This function returns the graphics API that the OpenGL render device is using.
+ *
+ * @return The graphics API identifier (EGraphicsAPI).
+ */
 EGraphicsAPI COpenGLRenderDevice::GetAPI() const
 {
 	return (m_eGraphicsAPI);
 }
 
+/**
+ * @brief Initializes the OpenGL render device.
+ *
+ * This function initializes the OpenGL render device with the provided platform window handle.
+ * It sets up the GL context, loads necessary extensions, and initializes managers for textures,
+ * pipelines, and actors. Additionally, it sets up the OpenGL command list and renderer.
+ *
+ * @param pPlatformWindowHandle The handle to the platform window (GLFWwindow*).
+ * @return True if initialization is successful, false otherwise.
+ */
 bool COpenGLRenderDevice::Initialize(GLFWwindow* pPlatformWindowHandle)
 {
 	m_pGLFWwindow = pPlatformWindowHandle;
@@ -60,11 +83,24 @@ bool COpenGLRenderDevice::Initialize(GLFWwindow* pPlatformWindowHandle)
 	return (true);
 }
 
+/**
+ * @brief Checks if the OpenGL render device is initialized.
+ *
+ * This function returns whether the OpenGL render device has been successfully initialized.
+ *
+ * @return True if the render device is initialized, false otherwise.
+ */
 bool COpenGLRenderDevice::IsInitialized() const
 {
 	return (m_bInitialized);
 }
 
+/**
+ * @brief Shuts down the OpenGL render device.
+ *
+ * This function performs a clean shutdown of the OpenGL render device.
+ * It destroys all resources, clears managers, and unloads the OpenGL library.
+ */
 void COpenGLRenderDevice::Shutdown()
 {
 	m_bInitialized = false;
@@ -78,6 +114,12 @@ void COpenGLRenderDevice::Shutdown()
 	gladLoaderUnloadGL();
 }
 
+/**
+ * @brief Begins a new frame in the OpenGL render device.
+ *
+ * This function handles the start of a new frame. It processes operating system input
+ * and begins the rendering process.
+ */
 void COpenGLRenderDevice::BeginFrame()
 {
 	auto& windowMgr = CServiceLocator::Get<CWindowManager>();
@@ -86,6 +128,12 @@ void COpenGLRenderDevice::BeginFrame()
 	m_pOpenGLRenderer->BeginFrame();
 }
 
+/**
+ * @brief Ends the current frame in the OpenGL render device.
+ *
+ * This function marks the end of the current frame. It ends the rendering process
+ * and swaps the buffers to display the rendered frame.
+ */
 void COpenGLRenderDevice::EndFrame()
 {
 	m_pOpenGLRenderer->EndFrame();
@@ -94,6 +142,12 @@ void COpenGLRenderDevice::EndFrame()
 	windowMgr.SwapBuffers();
 }
 
+/**
+ * @brief Presents the rendered frame to the screen.
+ *
+ * This function presents the rendered frame to the screen. It handles the rendering
+ * of the scene and flushes the render items using the command list.
+ */
 void COpenGLRenderDevice::Present()
 {
 	// Render Stuff
@@ -106,6 +160,13 @@ void COpenGLRenderDevice::Present()
 	m_pOpenGLRenderer->FlushRenderItems(cmd);
 }
 
+/**
+ * @brief Retrieves the current frame index.
+ *
+ * This function returns the index of the current frame in the OpenGL render device.
+ *
+ * @return The current frame index.
+ */
 uint32_t COpenGLRenderDevice::GetCurrentFrameIndex() const
 {
 	return (m_pOpenGLRenderer->GetCurrentFrameIndex());

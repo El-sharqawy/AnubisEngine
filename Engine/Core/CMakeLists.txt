@@ -44,7 +44,7 @@ set(Core_Headers
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Events/Events.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Events/EventWindow.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Logging/LogManager.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/Include/Logging/LogManager.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Include/Memory/MemoryManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Memory/MemoryTags.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Utils/AnubisAssert.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Utils/CoreUtils.h

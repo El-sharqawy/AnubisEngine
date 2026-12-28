@@ -83,7 +83,9 @@ public:
 		void* mem = TrackedMalloc(func, file, line, typeid(T).name(), sizeof(T) * count, tag, alignof(T));
 		T* arr = static_cast<T*>(mem);
 		for (size_t i = 0; i < count; i++)
+		{
 			new (&arr[i]) T();        // default-construct each element
+		}
 		return arr;
 	}
 
@@ -92,7 +94,9 @@ public:
 	{
 		if (!ptr) return;
 		for (size_t i = count; i > 0; i--)
+		{
 			ptr[i - 1].~T();          // destruct in reverse order (matches C++ standard)
+		}
 		TrackedFree(func, file, line, ptr);
 	}
 
@@ -108,6 +112,13 @@ public:
 	uint64_t GetPeakUsage() const;
 	uint64_t GetCurrentUsage() const;
 	uint64_t GetAllocationCount() const;
+
+	// GPU Side
+	void DumpGPULeaks();
+	void PrintGPUData();
+	void AllocateGPUMemory(const uint64_t allocated, const EMemoryTags memTag);
+	void FreeGPUMemory(const uint64_t allocated, const EMemoryTags memTag);
+
 protected:
 	const char* FormatMemorySize(uint64_t bytes);
 	void FormatMemorySizeThreadSafe(uint64_t bytes, char* out_buf, size_t buf_size);
@@ -115,7 +126,7 @@ protected:
 
 private:
 	std::atomic<uint64_t> totalAllocatedRaw{ 0 };		// total allocated memory in bytes
-	std::atomic<uint64_t> totalAllocatedUser{ 0 };		// total allocated memory in bytes
+	std::atomic<uint64_t> totalAllocatedUser{ 0 };		// total allocated memory by user in bytes
 	std::atomic<uint64_t> totalFreed{ 0 };				// total freed memory in bytes
 	std::atomic<uint64_t> peakUsage{ 0 };				// peak memory usage in bytes
 	std::atomic<uint64_t> currentUsage{ 0 };			// current memory usage in bytes
@@ -129,4 +140,11 @@ private:
 	std::mutex m_lock;
 
 	bool isInitialized = true;
+
+	// GPU Memory
+	std::atomic<uint64_t> totalFreedGPU{ 0 };				// total freed memory in bytes
+	std::atomic<uint64_t> peakUsageGPU{ 0 };				// peak memory usage in bytes
+	std::atomic<uint64_t> currentUsageGPU{ 0 };				// current memory usage in bytes
+	std::atomic<uint64_t> allocationCountGPU{ 0 };			// number of allocations
+	size_t usageByTagGPU[MEM_TAG_COUNT]{};					// number of used bytes by each Tag
 };

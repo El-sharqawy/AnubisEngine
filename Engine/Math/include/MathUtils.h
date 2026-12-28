@@ -26,6 +26,7 @@
 #define powi(base, exp) (GLint)std::powf((GLfloat)(base), (GLfloat)(exp))
 
 constexpr float VECTOR_EPSILON = 1e-6f;
+constexpr float MATRIX_EPSILON = 1e-8f;
 constexpr double VECTOR_EPSILON_SQ = VECTOR_EPSILON * VECTOR_EPSILON; // Squared epsilon for double precision
 
 struct SEulerAngles

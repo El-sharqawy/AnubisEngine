@@ -7,6 +7,7 @@
 #include "Vulkan/VulkanPipeline.h"
 #include "Vulkan/VulkanRenderer.h"
 #include "Vulkan/VulkanCommandList.h"
+#include "Vulkan/VulkanDeletionQueue.h"
 
 class CActor;
 
@@ -70,6 +71,7 @@ public:
     bool RecreateSwapchain();
     bool TransitionImageLayout(VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout);
     EBufferResizeResult EnsureBufferCapacity(IBuffer*& pBuffer, uint64_t requiredSize, const SBufferDesc& templateDesc) override;
+    void FlushDeletionQueue(uint32_t frameIndex);
 
 protected:
 	bool CreateInstance();
@@ -92,6 +94,7 @@ private:
 	std::unique_ptr<CVulkanSwapchain> m_pVulkanSwapchain = nullptr;
     std::unique_ptr<CVulkanRenderer> m_pVulkanRenderer = nullptr;
     std::unique_ptr<CVulkanCommandList> m_pVulkanCommandList = nullptr;
+    std::unique_ptr<CVulkanDeletionQueue> m_pVulkanDeletionQueue = nullptr;
     // Semaphores
     bool m_bFramebufferResized = false;
     VkCommandBuffer m_vkCurrentCommandBuffer = VK_NULL_HANDLE;

@@ -8,7 +8,7 @@ bool CVulkanMaterial::InitializeMaterial(const SBindingContextDesc& ctxDesc)
 	if (!m_pVulkanDescriptorContext->Initialize(ctxDesc))
 	{
 		syserr("Failed to Initialize Vulkan Descriptor Context for Material {}", GetMaterialName());
-		delete m_pVulkanDescriptorContext;
+		AnubisSafeDelete(m_pVulkanDescriptorContext);
 		return (false);
 	}
 

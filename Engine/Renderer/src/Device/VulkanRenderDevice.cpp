@@ -70,6 +70,9 @@ bool CVulkanRenderDevice::Initialize(GLFWwindow* pPlatformWindowHandle)
 		return (false);
 	}
 
+	m_pVulkanDeletionQueue = std::make_unique<CVulkanDeletionQueue>();
+	m_pVulkanDeletionQueue->Initialize(MAX_FRAMES_IN_FLIGHT);
+
 
 	m_pVulkanCommandList = std::make_unique<CVulkanCommandList>();
 	m_pVulkanCommandList->SetRenderer(m_pVulkanRenderer.get());
@@ -96,6 +99,7 @@ void CVulkanRenderDevice::Shutdown()
 	CTexturesManager::Instance().Destroy();
 
 	m_pVulkanRenderer->Shutdown();
+	m_pVulkanDeletionQueue->FlushAll();
 	CleanupSwapchain();
 
 	m_pVulkanDevice->Destroy();
@@ -211,6 +215,7 @@ IBuffer* CVulkanRenderDevice::CreateBuffer(const SBufferDesc& bufferDesc, const 
 	vulkanBufferData.m_vkSharingMode = sharingMode;
 
 	pBuffer->UpdateBufferData(vulkanBufferData, bufferDesc);
+	CMemoryManager::Instance().AllocateGPUMemory(bufferDesc.m_uiSize, EMemoryTags::MEM_TAG_GPU_BUFFER);
 
 	if (initialData != nullptr)
 	{
@@ -543,6 +548,7 @@ void CVulkanRenderDevice::DestroyBuffer(IBuffer* pBuffer)
 		bufferMemory = VK_NULL_HANDLE;
 	}
 
+	CMemoryManager::Instance().FreeGPUMemory(vkBuffer->GetSize(), EMemoryTags::MEM_TAG_GPU_BUFFER);
 	vkBuffer->Clear();
 }
 
@@ -584,6 +590,7 @@ void CVulkanRenderDevice::DestroyTexture2D(ITexture2D* pTexture)
 	{
 		vkFreeMemory(device, vkTexture->GetImageMemory(), nullptr);
 	}
+
 	vkTexture->Clear();
 }
 
@@ -782,16 +789,30 @@ EBufferResizeResult CVulkanRenderDevice::EnsureBufferCapacity(IBuffer*& pBuffer,
 	IBuffer* pOldBuffer = pBuffer;
 	pBuffer = pNewBuffer;
 
-	// Ensure GPU is idle so we don't destroy resources currently in use
-	vkDeviceWaitIdle(GetDevice());
-
 	if (pOldBuffer)
 	{
-		DestroyBuffer(pOldBuffer); // or RetireBuffer(pOldBuffer) if GPU may still use it
-		AnubisSafeDelete(pOldBuffer);
+		if (m_pVulkanRenderer && m_pVulkanRenderer->IsFrameInProgress())
+		{
+			m_pVulkanDeletionQueue->Push(GetCurrentFrameIndex(), [this, pOldBuffer]()
+			{
+				IBuffer* pBuf = pOldBuffer;
+				DestroyBuffer(pBuf);
+				AnubisSafeDelete(pBuf);
+			});
+		}
+		else
+		{
+			DestroyBuffer(pOldBuffer);
+			AnubisSafeDelete(pOldBuffer);
+		}
 	}
 
 	return (EBufferResizeResult::BUFFER_RESIZE_RECREATED);
+}
+
+void CVulkanRenderDevice::FlushDeletionQueue(uint32_t frameIndex)
+{
+	m_pVulkanDeletionQueue->Flush(frameIndex);
 }
 
 bool CVulkanRenderDevice::UploadBufferInternal(CVulkanBuffer* pBuffer, const void* pData, VkDeviceSize size, VkDeviceSize dstOffset)

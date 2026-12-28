@@ -63,6 +63,7 @@ set(Renderer_Headers
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Textures/TexturesManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanBuffer.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanCommandList.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanDeletionQueue.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanDescriptorContext.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanDescriptorSet.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanDevice.h

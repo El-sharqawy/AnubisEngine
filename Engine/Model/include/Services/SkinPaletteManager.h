@@ -1,7 +1,6 @@
 #pragma once
 
 #include "TypeMatrix4.h"
-#include "Vulkan/VulkanDescriptorContext.h"
 #include "API/Buffer.h"
 #include "Utils/AnubisAssert.h"
 
@@ -47,7 +46,6 @@ public:
     IBuffer* GetPaletteBuffer(uint32_t frameIndex);
     bool NeedsDescriptorUpdate(uint32_t frameIndex) const;
     void ClearDescriptorDirty(uint32_t frameIndex);
-    CVulkanDescriptorContext* GetDescriptorContext();
 
 private:
     bool EnsureFrameCapacity(uint32_t frameIndex, uint32_t requiredMatrices);
@@ -57,5 +55,4 @@ private:
     std::unordered_map<SkinPaletteHandle, SSkinPaletteEntry> m_mEntries = {};
     std::vector<SPerFramePaletteBuffer> m_vFrameBuffers;
     uint32_t m_uiCurrentFrame = 0;
-    std::unique_ptr<CVulkanDescriptorContext> m_pBonesBindingContext = nullptr;
 };

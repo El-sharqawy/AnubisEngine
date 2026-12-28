@@ -20,6 +20,12 @@ target_include_directories(Sandbox
         ${CMAKE_SOURCE_DIR}/Engine
 )
 
+target_link_directories(Sandbox PRIVATE
+        "${CMAKE_SOURCE_DIR}/Extern/lib/vulkan"
+        $<$<CONFIG:Debug>:${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Debug>
+        $<$<CONFIG:Release,RelWithDebInfo,MinSizeRel>:${CMAKE_SOURCE_DIR}/Extern/lib/Windows/Release>
+)
+
 set_target_properties(Sandbox PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
 )

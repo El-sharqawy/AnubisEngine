@@ -19,9 +19,11 @@ bool CVulkanDevice::Initialize()
 	instanceCreateInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
 	instanceCreateInfo.flags = 0;
 	instanceCreateInfo.pApplicationInfo = &appInfo;
-	const std::vector<const char*> validationLayers = {
-		"VK_LAYER_KHRONOS_validation"
-	};
+	std::vector<const char*> validationLayers = {};
+
+#if defined(_DEBUG)
+	validationLayers.push_back("VK_LAYER_KHRONOS_validation");
+#endif
 
 	instanceCreateInfo.enabledLayerCount = static_cast<uint32_t>(validationLayers.size());
 	instanceCreateInfo.ppEnabledLayerNames = validationLayers.data();

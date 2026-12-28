@@ -1,8 +1,6 @@
 #include "Services/SkinPaletteManager.h"
 #include "Logging/LogManager.h"
 #include "API/RenderDevice.h"
-#include "Device/VulkanRenderDevice.h"
-#include "Vulkan/VulkanDescriptorSet.h"
 
 bool CSkinPaletteManager::Initialize(uint32_t framesInFlight)
 {
@@ -18,8 +16,7 @@ bool CSkinPaletteManager::Initialize(uint32_t framesInFlight)
 	constexpr uint32_t INITIAL_PALETTE_CAPACITY = 1024; // matrices, tune later
 
 	m_vFrameBuffers.resize(framesInFlight);
-	std::vector<IBuffer*> pBuffers;
-    for (int32_t i = 0; i < framesInFlight; i++)
+    for (uint32_t i = 0; i < framesInFlight; i++)
     {
 		SPerFramePaletteBuffer& frameBuffer = m_vFrameBuffers[i];
 		frameBuffer.capacityMatrices = 0;
@@ -32,24 +29,7 @@ bool CSkinPaletteManager::Initialize(uint32_t framesInFlight)
 			syserr("Failed to initialize skin palette frame buffer {}", i);
 			return false;
 		}
-
-		pBuffers.push_back(frameBuffer.pBuffer);
     }
-
-	if (renderDev.GetAPI() == EGraphicsAPI::API_VULKAN)
-	{
-		SBindingContextDesc ctxDesc{};
-		ctxDesc.m_uiFrameCount = MAX_FRAMES_IN_FLIGHT;
-		ctxDesc.m_vBindings = CDescriptorSetLayouts::GetBonesBindings();
-
-		ctxDesc.m_vBufferResources.push_back({ 0, pBuffers });
-
-		m_pBonesBindingContext = std::make_unique<CVulkanDescriptorContext>();
-		if (!m_pBonesBindingContext->Initialize(ctxDesc))
-		{
-			return (false);
-		}
-	}
 
 	return (true);
 }
@@ -66,10 +46,7 @@ void CSkinPaletteManager::Shutdown()
 			AnubisSafeDelete(buffer.pBuffer);
 		}
 	}
-	if (m_pBonesBindingContext)
-	{
-		m_pBonesBindingContext->Destroy();
-	}
+	m_vFrameBuffers.clear();
 }
 
 void CSkinPaletteManager::BeginFrame(uint32_t frameIndex)
@@ -140,16 +117,6 @@ SSkinPaletteGPUView CSkinPaletteManager::UploadPalette(SkinPaletteHandle handle,
 	uint64_t byteOffset = static_cast<uint64_t>(firstMatrix) * sizeof(Matrix4);
 	uint64_t byteSize = static_cast<uint64_t>(matrixCount) * sizeof(Matrix4);
 
-	if (renderDev.GetAPI() == EGraphicsAPI::API_VULKAN)
-	{
-		if (NeedsDescriptorUpdate(m_uiCurrentFrame))
-		{
-			uint32_t bindingPoint = static_cast<uint32_t>(EStorageBufferBindingSets::BINDING_POINT_BONES_SSBO);
-			m_pBonesBindingContext->UpdateBufferBinding(m_uiCurrentFrame, bindingPoint, frameBuffer.pBuffer, 0, frameBuffer.pBuffer->GetSize());
-			ClearDescriptorDirty(m_uiCurrentFrame);
-		}
-	}
-
 	renderDev.UpdateBuffer(frameBuffer.pBuffer, matrices.data(), byteSize, byteOffset);
 
 	frameBuffer.usedMatrices += matrixCount;
@@ -182,11 +149,6 @@ void CSkinPaletteManager::ClearDescriptorDirty(uint32_t frameIndex)
 {
 	ANUBIS_ASSERT(frameIndex < m_vFrameBuffers.size());
 	m_vFrameBuffers[frameIndex].descriptorDirty = false;
-}
-
-CVulkanDescriptorContext* CSkinPaletteManager::GetDescriptorContext()
-{
-	return (m_pBonesBindingContext.get());
 }
 
 bool CSkinPaletteManager::EnsureFrameCapacity(uint32_t frameIndex, uint32_t requiredMatrices)

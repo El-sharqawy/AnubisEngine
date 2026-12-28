@@ -36,11 +36,22 @@ bool CVulkanRenderer::Initialize()
 		return (false);
 	}
 
+	if (!CreateBonesDescriptorContext())
+	{
+		syserr("Failed to Initialize Bones Descriptor Context");
+		return (false);
+	}
+
 	return (true);
 }
 
 void CVulkanRenderer::Shutdown()
 {
+	if (m_pBonesBindingContext)
+	{
+		m_pBonesBindingContext->Destroy();
+	}
+
 	CServiceLocator::Get<CSkinPaletteManager>().Shutdown();
 
 	auto& renderDev = CServiceLocator::Get<CIRenderDevice>();
@@ -75,6 +86,7 @@ VkCommandBuffer CVulkanRenderer::BeginFrame()
 	auto& context = vkRenderDevice.GetContext();
 
 	m_pVulkanSyncObject->WaitForFrameFence(m_uiCurrentFrame);
+	vkRenderDevice.FlushDeletionQueue(m_uiCurrentFrame);
 
 	VkResult result = m_pVulkanSyncObject->AcquireNextImage(context.swapchain, UINT64_MAX, m_uiCurrentFrame, m_uiCurrentImageIndex);
 
@@ -220,6 +232,18 @@ void CVulkanRenderer::FlushRenderItems(ICommandList* pCmd)
 	renderQueue.SortRenderItems();
 	std::vector<SRenderInstance> renderItems = renderQueue.GetRenderItems();
 
+	uint32_t frameIndex = GetCurrentFrameIndex();
+	if (skinPaletteMgr.NeedsDescriptorUpdate(frameIndex))
+	{
+		IBuffer* pBonesBuffer = skinPaletteMgr.GetPaletteBuffer(frameIndex);
+		if (pBonesBuffer)
+		{
+			uint32_t bindingPoint = static_cast<uint32_t>(EStorageBufferBindingSets::BINDING_POINT_BONES_SSBO);
+			m_pBonesBindingContext->UpdateBufferBinding(frameIndex, bindingPoint, pBonesBuffer, 0, pBonesBuffer->GetSize());
+			skinPaletteMgr.ClearDescriptorDirty(frameIndex);
+		}
+	}
+
 	for (const auto& renderItem : renderItems)
 	{
 		const auto batch = renderItem.pBatch;
@@ -227,9 +251,9 @@ void CVulkanRenderer::FlushRenderItems(ICommandList* pCmd)
 		vkCmd->BindPipeline(batch->pPipeline);
 		vkCmd->BindVertexBuffer(batch->pVertexBuffer);
 		vkCmd->BindIndexBuffer(batch->pIndexBuffer, EIndexType::INDEX_TYPE_UINT32);
-		vkCmd->BindMaterial(batch->pMaterial, GetCurrentFrameIndex()); // set 0
-		vkCmd->BindFrameDescriptorSet(m_pFrameDescriptorContext->GetDescriptorSet(GetCurrentFrameIndex()), EBindingLayoutSetsPoints::BINDING_POINT_SET_FRAME_RESOURCES); // set 1
-		vkCmd->BindFrameDescriptorSet(skinPaletteMgr.GetDescriptorContext()->GetDescriptorSet(GetCurrentFrameIndex()), EBindingLayoutSetsPoints::BINDING_POINT_SET_BONES_RESOURCES); // set 1
+		vkCmd->BindMaterial(batch->pMaterial, frameIndex); // set 0
+		vkCmd->BindFrameDescriptorSet(m_pFrameDescriptorContext->GetDescriptorSet(frameIndex), EBindingLayoutSetsPoints::BINDING_POINT_SET_FRAME_RESOURCES); // set 1
+		vkCmd->BindFrameDescriptorSet(m_pBonesBindingContext->GetDescriptorSet(frameIndex), EBindingLayoutSetsPoints::BINDING_POINT_SET_BONES_RESOURCES); // set 2
 
 		SUniformBufferBlockModel modelData{};
 		modelData.matModel = renderItem.modelMatrix;
@@ -437,12 +461,35 @@ bool CVulkanRenderer::CreateFrameDescriptorContext()
 	return (true);
 }
 
+bool CVulkanRenderer::CreateBonesDescriptorContext()
+{
+	auto& skinPaletteMgr = CServiceLocator::Get<CSkinPaletteManager>();
+
+	std::vector<IBuffer*> pBuffers;
+	pBuffers.reserve(MAX_FRAMES_IN_FLIGHT);
+	for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
+	{
+		pBuffers.push_back(skinPaletteMgr.GetPaletteBuffer(i));
+	}
+
+	SBindingContextDesc ctxDesc{};
+	ctxDesc.m_uiFrameCount = MAX_FRAMES_IN_FLIGHT;
+	ctxDesc.m_vBindings = CDescriptorSetLayouts::GetBonesBindings();
+	ctxDesc.m_vBufferResources.push_back({ static_cast<uint32_t>(EStorageBufferBindingSets::BINDING_POINT_BONES_SSBO), pBuffers });
+
+	m_pBonesBindingContext = std::make_unique<CVulkanDescriptorContext>();
+	if (!m_pBonesBindingContext->Initialize(ctxDesc))
+	{
+		return false;
+	}
+
+	return true;
+}
+
 void CVulkanRenderer::UpdateRendererBuffers()
 {
 	auto& windowMgr = CServiceLocator::Get<CWindowManager>();
 	auto& renderDev = CServiceLocator::Get<CIRenderDevice>();
-	auto& vkRenderDevice = static_cast<CVulkanRenderDevice&>(renderDev);
-	auto& skinPaletteManager = CServiceLocator::Get<CSkinPaletteManager>();
 
 	static auto startTime = std::chrono::high_resolution_clock::now();
 	auto currentTime = std::chrono::high_resolution_clock::now();
@@ -453,7 +500,7 @@ void CVulkanRenderer::UpdateRendererBuffers()
 	bufferBlock.matView = windowMgr.GetCamera()->GetViewMatrix();
 
 	bufferBlock.matProjection = windowMgr.GetCamera()->GetProjectionMatrix();
-	bufferBlock.matProjection[1][1] *= -1.0f;
+	bufferBlock.matProjection[1][1] *= -1.0f; // Flips the Y-axis scale of the projection matrix so clip-space Y points down
 
 	bufferBlock.matViewProjection = bufferBlock.matProjection * bufferBlock.matView;
 
