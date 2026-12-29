@@ -87,6 +87,7 @@ VkCommandBuffer CVulkanRenderer::BeginFrame()
 
 	m_pVulkanSyncObject->WaitForFrameFence(m_uiCurrentFrame);
 	vkRenderDevice.FlushDeletionQueue(m_uiCurrentFrame);
+	vkRenderDevice.SetActiveStagingFrame(m_uiCurrentFrame);
 
 	VkResult result = m_pVulkanSyncObject->AcquireNextImage(context.swapchain, UINT64_MAX, m_uiCurrentFrame, m_uiCurrentImageIndex);
 

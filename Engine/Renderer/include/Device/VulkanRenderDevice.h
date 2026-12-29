@@ -8,6 +8,7 @@
 #include "Vulkan/VulkanRenderer.h"
 #include "Vulkan/VulkanCommandList.h"
 #include "Vulkan/VulkanDeletionQueue.h"
+#include "Vulkan/VulkanStagingRingBuffer.h"
 
 class CActor;
 
@@ -72,6 +73,7 @@ public:
     bool TransitionImageLayout(VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout);
     EBufferResizeResult EnsureBufferCapacity(IBuffer*& pBuffer, uint64_t requiredSize, const SBufferDesc& templateDesc) override;
     void FlushDeletionQueue(uint32_t frameIndex);
+    void SetActiveStagingFrame(uint32_t frameIndex);
 
 protected:
 	bool CreateInstance();
@@ -86,7 +88,7 @@ protected:
 	bool UploadWithStagingInternal(class CVulkanBuffer* pBuffer, const void* pData, VkDeviceSize size, VkDeviceSize dstOffset);
     bool CopyBufferInternal(VkBuffer srcBuffer, VkDeviceSize srcOffset, VkBuffer dstBuffer, VkDeviceSize dstOffset, VkDeviceSize size);
 	bool TransitionImageLayoutInternal(VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout);
-	bool CopyBufferToImageInternal(VkBuffer srcBuffer, VkImage dstImage, uint32_t width, uint32_t height);
+	bool CopyBufferToImageInternal(VkBuffer srcBuffer, VkDeviceSize srcOffset, VkImage dstImage, uint32_t width, uint32_t height);
 
 private:
 	EGraphicsAPI m_eGraphicsAPI = EGraphicsAPI::API_VULKAN;
@@ -95,6 +97,7 @@ private:
     std::unique_ptr<CVulkanRenderer> m_pVulkanRenderer = nullptr;
     std::unique_ptr<CVulkanCommandList> m_pVulkanCommandList = nullptr;
     std::unique_ptr<CVulkanDeletionQueue> m_pVulkanDeletionQueue = nullptr;
+    std::unique_ptr<CVulkanStagingRingBuffer> m_pStagingRingBuffer = nullptr;
     // Semaphores
     bool m_bFramebufferResized = false;
     VkCommandBuffer m_vkCurrentCommandBuffer = VK_NULL_HANDLE;

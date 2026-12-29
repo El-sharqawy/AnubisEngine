@@ -39,6 +39,7 @@ set(Renderer_Sources
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/VulkanPipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/VulkanRenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/VulkanShader.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/VulkanStagingRingBuffer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/VulkanSwapchain.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/VulkanSyncObject.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/VulkanTexture2D.cpp
@@ -71,6 +72,7 @@ set(Renderer_Headers
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanPipeline.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanRenderer.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanShader.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanStagingRingBuffer.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanSwapchain.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanSyncObject.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Vulkan/VulkanTexture2D.h

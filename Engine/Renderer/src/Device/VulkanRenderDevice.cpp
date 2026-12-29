@@ -13,6 +13,8 @@
 #include "Services/RenderQueue.h"
 #include "Core/SceneManager.h"
 
+#define ENABLE_DEBUG_LOGS
+
 EGraphicsAPI CVulkanRenderDevice::GetAPI() const
 {
 	return (EGraphicsAPI::API_VULKAN);
@@ -54,6 +56,15 @@ bool CVulkanRenderDevice::Initialize(GLFWwindow* pPlatformWindowHandle)
 
 	if (!CreateFrameResources())
 	{
+		return (false);
+	}
+
+	constexpr VkDeviceSize STAGING_RING_CAPACITY = 16ull * 1024ull * 1024ull; // 16 MB
+	m_pStagingRingBuffer = std::make_unique<CVulkanStagingRingBuffer>();
+
+	if (!m_pStagingRingBuffer->Initialize(GetDevice(), GetPhysicalDevice(), STAGING_RING_CAPACITY, MAX_FRAMES_IN_FLIGHT))
+	{
+		syserr("Failed to initialize Vulkan staging ring buffer");
 		return (false);
 	}
 
@@ -100,6 +111,8 @@ void CVulkanRenderDevice::Shutdown()
 
 	m_pVulkanRenderer->Shutdown();
 	m_pVulkanDeletionQueue->FlushAll();
+	m_pStagingRingBuffer->Destroy();
+
 	CleanupSwapchain();
 
 	m_pVulkanDevice->Destroy();
@@ -308,14 +321,34 @@ ITexture2D* CVulkanRenderDevice::CreateTexture2D(const STextureDesc& textureDesc
 
 	VkDeviceSize imageSize = static_cast<VkDeviceSize>(iWidth * iHeight * iChannels); // 4 channels
 
-	SBufferDesc bufferDesc;
-	bufferDesc.m_stName = textureDesc.m_stName + "_temporary_buffer";
-	bufferDesc.m_eType = EBufferType::BUFFER_TYPE_STAGING;
-	bufferDesc.m_eMemoryType = EBufferMemoryType::BUFFER_MEMORY_CPU_WRITE;
-	bufferDesc.cpuWrite = true;
-	bufferDesc.m_uiSize = imageSize;
+	SStagingAllocation stagingAlloc = m_pStagingRingBuffer->Allocate(imageSize, m_pStagingRingBuffer->GetImageCopyAlignment());
+	CVulkanBuffer* pTempBuffer = nullptr;
 
-	CVulkanBuffer* pTempBuffer = dynamic_cast<CVulkanBuffer*>(CreateBuffer(bufferDesc, pImageData));
+	if (stagingAlloc.valid)
+	{
+		memcpy(stagingAlloc.pMapped, pImageData, static_cast<size_t>(imageSize));
+	}
+	else
+	{
+		syswarn("StagingRingBuffer fallback for texture '{}' ({} bytes)", textureDesc.m_stName.c_str(), static_cast<uint64_t>(imageSize));
+
+		SBufferDesc bufferDesc;
+		bufferDesc.m_stName = textureDesc.m_stName + "_temporary_buffer";
+		bufferDesc.m_eType = EBufferType::BUFFER_TYPE_STAGING;
+		bufferDesc.m_eMemoryType = EBufferMemoryType::BUFFER_MEMORY_CPU_WRITE;
+		bufferDesc.cpuWrite = true;
+		bufferDesc.m_uiSize = imageSize;
+
+		pTempBuffer = dynamic_cast<CVulkanBuffer*>(CreateBuffer(bufferDesc, pImageData));
+		if (!pTempBuffer)
+		{
+			if (bNeedsFree)
+			{
+				stbi_image_free(const_cast<void*>(pImageData));
+			}
+			return (nullptr);
+		}
+	}
 
 	// Free pixels data since we have it in our buffer
 	if (bNeedsFree)
@@ -394,8 +427,22 @@ ITexture2D* CVulkanRenderDevice::CreateTexture2D(const STextureDesc& textureDesc
 	}
 
 	// Copy Buffer Data to Image
-	if (!CopyBufferToImageInternal(pTempBuffer->GetBuffer(), vkImage, static_cast<uint32_t>(iWidth), static_cast<uint32_t>(iHeight)))
+	const VkBuffer srcVkBuffer = stagingAlloc.valid ? stagingAlloc.buffer : pTempBuffer->GetBuffer();
+	const VkDeviceSize srcVkOffset = stagingAlloc.valid ? stagingAlloc.offset : 0;
+	const bool copyOk = CopyBufferToImageInternal(srcVkBuffer, srcVkOffset, vkImage, static_cast<uint32_t>(iWidth), static_cast<uint32_t>(iHeight));
+
+	if (stagingAlloc.valid)
 	{
+		m_pStagingRingBuffer->ReleaseSync(stagingAlloc.consumedBytes);
+	}
+
+	if (!copyOk)
+	{
+		if (pTempBuffer)
+		{
+			DestroyBuffer(pTempBuffer);
+			AnubisSafeDelete(pTempBuffer);
+		}
 		syserr("failed to copy buffer to image for texture '{}'", textureDesc.m_stName.c_str());
 		return (nullptr);
 	}
@@ -470,8 +517,11 @@ ITexture2D* CVulkanRenderDevice::CreateTexture2D(const STextureDesc& textureDesc
 	}
 
 	// Free Memory
-	DestroyBuffer(pTempBuffer);
-	AnubisSafeDelete(pTempBuffer);
+	if (pTempBuffer)
+	{
+		DestroyBuffer(pTempBuffer);
+		AnubisSafeDelete(pTempBuffer);
+	}
 
 	SVulkanTexture2DInfo texInfo{};
 	texInfo.m_vkImage = vkImage;
@@ -547,6 +597,10 @@ void CVulkanRenderDevice::DestroyBuffer(IBuffer* pBuffer)
 		vkFreeMemory(GetDevice(), bufferMemory, VK_NULL_HANDLE);
 		bufferMemory = VK_NULL_HANDLE;
 	}
+
+#if defined(ENABLE_DEBUG_LOGS)
+	syslog("Buffer '{}' destroyed", vkBuffer->GetName());  // save name before clear
+#endif
 
 	CMemoryManager::Instance().FreeGPUMemory(vkBuffer->GetSize(), EMemoryTags::MEM_TAG_GPU_BUFFER);
 	vkBuffer->Clear();
@@ -813,6 +867,12 @@ EBufferResizeResult CVulkanRenderDevice::EnsureBufferCapacity(IBuffer*& pBuffer,
 void CVulkanRenderDevice::FlushDeletionQueue(uint32_t frameIndex)
 {
 	m_pVulkanDeletionQueue->Flush(frameIndex);
+	m_pStagingRingBuffer->OnFrameCompleted(frameIndex);
+}
+
+void CVulkanRenderDevice::SetActiveStagingFrame(uint32_t frameIndex)
+{
+	m_pStagingRingBuffer->SetActiveFrame(frameIndex);
 }
 
 bool CVulkanRenderDevice::UploadBufferInternal(CVulkanBuffer* pBuffer, const void* pData, VkDeviceSize size, VkDeviceSize dstOffset)
@@ -879,6 +939,22 @@ bool CVulkanRenderDevice::UploadWithStagingInternal(CVulkanBuffer* pBuffer, cons
 		syserr("Can't exceed buffer size and offset! (%zu : %zu)", dstOffset + size, pBuffer->GetSize());
 		return (false);
 	}
+
+	SStagingAllocation stagingAlloc = m_pStagingRingBuffer->Allocate(size, 16);
+	if (stagingAlloc.valid)
+	{
+		memcpy(stagingAlloc.pMapped, pData, static_cast<size_t>(size));
+		const bool copyOk = CopyBufferInternal(stagingAlloc.buffer, stagingAlloc.offset, pBuffer->GetBuffer(), dstOffset, size);
+		m_pStagingRingBuffer->ReleaseSync(stagingAlloc.consumedBytes);
+		if (!copyOk)
+		{
+			syserr("Failed to Copy Buffer from staging ring");
+			return (false);
+		}
+		return (true);
+	}
+
+	syswarn("StagingRingBuffer fallback for buffer '{}' ({} bytes)", pBuffer->GetName(), static_cast<uint64_t>(size));
 
 	SBufferDesc stagingDesc{};
 	stagingDesc.m_stName = pBuffer->GetName() + "_staging";
@@ -1123,7 +1199,7 @@ bool CVulkanRenderDevice::TransitionImageLayoutInternal(VkImage image, VkImageLa
 	return (true);
 }
 
-bool CVulkanRenderDevice::CopyBufferToImageInternal(VkBuffer srcBuffer, VkImage dstImage, uint32_t width, uint32_t height)
+bool CVulkanRenderDevice::CopyBufferToImageInternal(VkBuffer srcBuffer, VkDeviceSize srcOffset, VkImage dstImage, uint32_t width, uint32_t height)
 {
 	VkCommandBuffer commandBuffer = m_pVulkanDevice->BeginSingleTimeCommands();
 
@@ -1134,7 +1210,7 @@ bool CVulkanRenderDevice::CopyBufferToImageInternal(VkBuffer srcBuffer, VkImage 
 	}
 
 	VkBufferImageCopy bufferImageCopyRegion{};
-	bufferImageCopyRegion.bufferOffset = 0;
+	bufferImageCopyRegion.bufferOffset = srcOffset;
 	bufferImageCopyRegion.bufferRowLength = 0; // Tightly packed
 	bufferImageCopyRegion.bufferImageHeight = 0; // Tightly packed
 	bufferImageCopyRegion.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT; // Color image
