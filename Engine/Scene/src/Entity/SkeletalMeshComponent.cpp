@@ -90,7 +90,7 @@ void CSkeletalMeshComponent::Update(float deltaTime)
     m_pAnimator->UpdateAnimation(deltaTime);
 }
 
-bool CSkeletalMeshComponent::BuildRenderItemsNew(std::vector<SRenderInstance>& renderInstances)
+void CSkeletalMeshComponent::CollectRenderItems(std::vector<SRenderInstance>& renderInstances)
 {
     Matrix4 matActor(1.0f);
     if (m_pOwnerEntity->HasComponent<CTransformComponent>())
@@ -107,7 +107,6 @@ bool CSkeletalMeshComponent::BuildRenderItemsNew(std::vector<SRenderInstance>& r
 
     // Render Additional Attachments
     AppendAttachemntsRenderItems(matActor, GetAttachments(), renderInstances);
-    return (true);
 }
 
 bool CSkeletalMeshComponent::AppendRenderItem(const Matrix4& matActor, std::vector<SRenderInstance>& renderInstances) const

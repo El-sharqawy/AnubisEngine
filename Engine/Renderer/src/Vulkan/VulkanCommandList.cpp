@@ -115,6 +115,19 @@ void CVulkanCommandList::DrawIndexed(uint32_t indexCount, uint32_t instanceCount
 	vkCmdDrawIndexed(cmd, indexCount, instanceCount, firstIndex, vertexOffset, firstInstance);
 }
 
+void CVulkanCommandList::DrawIndexedIndirect(IBuffer* indirectBuffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
+{
+	if (!indirectBuffer || drawCount == 0)
+	{
+		return;
+	}
+
+	VkCommandBuffer cmd = GetActiveCommandBuffer();
+	CVulkanBuffer* vkBuf = static_cast<CVulkanBuffer*>(indirectBuffer);
+
+	vkCmdDrawIndexedIndirect(cmd, vkBuf->GetBuffer(), static_cast<VkDeviceSize>(offset), drawCount, stride);
+}
+
 VkCommandBuffer CVulkanCommandList::GetActiveCommandBuffer() const
 {
 	assert(m_pRenderer != nullptr);

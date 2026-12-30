@@ -8,6 +8,13 @@ add_executable(MathTests
     Math/TestProjections.cpp
 )
 
+if (Sandbox)
+target_link_options(Sandbox PRIVATE
+    "/INCREMENTAL"
+    "/ILK:${OUTPUT_DIR}/MathTests.ilk"
+)
+endif()
+
 target_link_libraries(MathTests PRIVATE Math)
 
 target_include_directories(MathTests PRIVATE

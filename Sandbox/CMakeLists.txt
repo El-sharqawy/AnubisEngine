@@ -10,6 +10,11 @@ add_executable(Sandbox
     ${Sandbox_Sources}
 )
 
+target_link_options(Sandbox PRIVATE
+    "/INCREMENTAL"
+    "/ILK:${OUTPUT_DIR}/Sandbox.ilk"
+)
+
 target_link_libraries(Sandbox
     PRIVATE
         Engine

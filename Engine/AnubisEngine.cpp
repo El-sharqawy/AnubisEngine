@@ -29,6 +29,9 @@ bool CAnubisEngine::Initialize(const EGraphicsAPI& api)
 	CServiceLocator::Register(&render_queue);
 	CServiceLocator::Register(&scene_manager);
 	CServiceLocator::Register(&skin_palette_manager);
+	// Terrain
+	CServiceLocator::Register(&terrain_manager);
+	CServiceLocator::Register(&terrain_renderer);
 
 	CIRenderDevice* pRenderDevice = CreateRenderDevice(api);
 
@@ -59,6 +62,9 @@ bool CAnubisEngine::Initialize(const EGraphicsAPI& api)
 	}
 
 	CServiceLocator::Get<CSceneManager>().Initialize();
+
+	// 8. Terrain Manager
+	CServiceLocator::Get<CTerrainManager>().Initialize();
 
 	// Initialize Events
 	InitializeEvents();
@@ -391,4 +397,9 @@ void CAnubisEngine::SwitchGraphicsAPI(EGraphicsAPI graphicsAPI)
 	}
 
 	CServiceLocator::Get<CSceneManager>().Initialize();
+}
+
+CTerrainManager* CAnubisEngine::GetTerrainManager()
+{
+	return (&terrain_manager);
 }

@@ -14,12 +14,8 @@ bool CTerrainPatch::Initialize()
 	m_iPatchIndex = 0; // Unique index for this patch
 
 	m_uiIndexCount = PATCH_INDEX_COUNT;
-	m_uiIndexOffset = 0;  // firstIndex
-	m_uiVertexOffset = 0; // baseVertex
 
 	m_uiWaterIndexCount = PATCH_INDEX_COUNT;
-	m_uiWaterIndexOffset = 0; // firstIndex
-	m_uiWaterVertexOffset = 0; // baseVertex
 
 	m_bUpdateNeeded = true; // Does this patch need to be updated?
 	m_bIsWaterPatch = false; // Is this patch a water patch?
@@ -47,12 +43,8 @@ void CTerrainPatch::Clear()
 	m_iPatchIndex = 0; // Unique index for this patch
 
 	m_uiIndexCount = PATCH_INDEX_COUNT;
-	m_uiIndexOffset = 0;  // firstIndex
-	m_uiVertexOffset = 0; // baseVertex
 
 	m_uiWaterIndexCount = PATCH_INDEX_COUNT;
-	m_uiWaterIndexOffset = 0; // firstIndex
-	m_uiWaterVertexOffset = 0; // baseVertex
 
 	m_bUpdateNeeded = true; // Does this patch need to be updated?
 	m_bIsWaterPatch = false; // Is this patch a water patch?
@@ -185,26 +177,6 @@ uint32_t CTerrainPatch::GetIndexCount() const
 	return (m_uiIndexCount);
 }
 
-void CTerrainPatch::SetIndexOffset(uint32_t indexOffset)
-{
-	m_uiIndexOffset = indexOffset;
-}
-
-uint32_t CTerrainPatch::GetIndexOffset() const
-{
-	return (m_uiIndexOffset);
-}
-
-void CTerrainPatch::SetVertexOffset(uint32_t vertexOffset)
-{
-	m_uiVertexOffset = vertexOffset;
-}
-
-uint32_t CTerrainPatch::GetVertexOffset() const
-{
-	return (m_uiVertexOffset);
-}
-
 void CTerrainPatch::SetWaterIndexCount(uint32_t indexCount)
 {
 	m_uiWaterIndexCount = indexCount;
@@ -213,26 +185,6 @@ void CTerrainPatch::SetWaterIndexCount(uint32_t indexCount)
 uint32_t CTerrainPatch::GetWaterIndexCount() const
 {
 	return (m_uiWaterIndexCount);
-}
-
-void CTerrainPatch::SetWaterIndexOffset(uint32_t indexOffset)
-{
-	m_uiWaterIndexOffset = indexOffset;
-}
-
-uint32_t CTerrainPatch::GetWaterIndexOffset() const
-{
-	return (m_uiWaterIndexOffset);
-}
-
-void CTerrainPatch::SetWaterVertexOffset(uint32_t vertexOffset)
-{
-	m_uiWaterVertexOffset = vertexOffset;
-}
-
-uint32_t CTerrainPatch::GetWaterVertexOffset() const
-{
-	return (m_uiWaterVertexOffset);
 }
 
 void CTerrainPatch::SetUpdateNeed(bool bNeedsUpdate)

@@ -20,7 +20,7 @@ void CRenderQueue::SubmitRenderItem(const SRenderInstance& renderItem)
 	m_vRenderItems.push_back(renderItem);
 }
 
-void CRenderQueue::SubimtRenderItems(const std::vector<SRenderInstance>& vRenderItems)
+void CRenderQueue::SubmitRenderItems(const std::vector<SRenderInstance>& vRenderItems)
 {
 	m_vRenderItems.insert(m_vRenderItems.end(), vRenderItems.begin(), vRenderItems.end());
 }

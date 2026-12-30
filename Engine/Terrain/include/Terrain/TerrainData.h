@@ -4,10 +4,14 @@
 #include <string>
 #include <array>
 #include <vector>
+#include <nlohmann/json.hpp>
 #include "TypeVector2.h"
 #include "TypeVector3.h"
 #include "TypeVector4.h"
 #include "Grid.h"
+
+#include "CoreDefines.h"
+#include "Logging/LogManager.h"
 
 #include <vulkan/vulkan.h>
 
@@ -97,6 +101,58 @@ enum EMapOutdoorData
 	MAX_TERRAIN_DATA_LENGTH = 256,
 };
 
+// Terrain Editor Brush Types & Shapes
+enum ETerrainBrushShape
+{
+	BRUSH_SHAPE_NONE = 0,
+	BRUSH_SHAPE_CIRCLE = 1 << 0,
+	BRUSH_SHAPE_SQUARE = 1 << 1,
+	BRUSH_SHAPE_MAX = 3,
+};
+
+enum ETerrainBrushType
+{
+	BRUSH_TYPE_NONE = 0,
+	BRUSH_TYPE_UP = 1 << 0,
+	BRUSH_TYPE_DOWN = 1 << 1,
+	BRUSH_TYPE_FLATTEN = 1 << 2,
+	BRUSH_TYPE_NOISE = 1 << 3,
+	BRUSH_TYPE_SMOOTH = 1 << 4,
+	BRUSH_TYPE_MAX = 5,
+};
+
+enum class ETerrainBrushMode
+{
+	BRUSH_MODE_NONE = 1 << 0,
+	BRUSH_MODE_TERRAIN = 1 << 1,
+	BRUSH_MODE_MATERIALS = 1 << 2,
+	BRUSH_MODE_WATER = 1 << 3,
+	BRUSH_MODE_ATTRIBUTES = 1 << 4,
+};
+
+enum class EBrushPaintMode : uint8_t
+{
+	BRUSH_PAINT_MODE = 1 << 0,
+	BRUSH_ERASE_MODE = 1 << 1,
+};
+
+enum class ETerrainAttributesTypes : uint8_t
+{
+	// Terrain attributes, used for collision, material types, etc.
+	TERRAIN_ATTRIBUTE_NONE = 0,
+
+	// Block, Where players can't walk
+	TERRAIN_ATTRIBUTE_BLOCK = (1 << 0),
+
+	// Safe Area, Where No damage can be taken or enemies spawn/enter
+	TERRAIN_ATTRIBUTE_SAFE = (1 << 1),
+
+	// Water, Where players can swim
+	TERRAIN_ATTRIBUTE_WATER = (1 << 2),
+
+	TERRAIN_ATTRIBUTE_MAX,
+};
+
 using TerrainMaterialID = uint32_t;
 static constexpr TerrainMaterialID INVALID_TERRAIN_MATERIAL = 0xFFFFFFFF;
 static constexpr TerrainMaterialID TERRAIN_CHUNK_MAX_LAYERS = 4;
@@ -137,6 +193,7 @@ struct SWeightTexel
 		case 2:
 			return b;
 		case 3:
+			return a;
 		default:
 			return r; // Fallback for invalid index
 		}
@@ -235,35 +292,8 @@ struct STerrainVertex
 	}
 };
 
-/**
- * @brief Structure matching the layout required for indirect indexed draw calls
- *        (e.g., glDrawElementsIndirect, vkCmdDrawIndexedIndirect).
- */
-struct SDrawElementsIndirectCommand
+struct STerrainCoord
 {
-	// Number of indices to draw for a single instance.
-	uint32_t count;
-
-	// Number of instances to draw (1 if not instanced).
-	uint32_t instanceCount;
-
-	// Byte offset into the index buffer, expressed as element count (firstIndex * sizeof(IndexType)).
-	uint32_t firstIndex;
-
-	// Constant value added to each index value read from the index buffer prior to indexing into vertex arrays.
-	int32_t baseVertex;
-
-	// Starting instance offset. Added to gl_InstanceID (Vulkan/GLSL) or used as starting index into per-instance vertex buffers.
-	uint32_t baseInstance;
+	int32_t x = 0;
+	int32_t z = 0;
 };
-
-using DrawElementsIndirectCommand = SDrawElementsIndirectCommand;
-
-// Terrain Data Script Types
-#define TERRAIN_PROPERTIES_SCRIPT "AnubisTerrainProperties"
-#define MAP_SETTINGS_SCRIPT "AnubisMapSettings"
-#if defined(_WIN32) || defined(_WIN64)
-#define MAP_ASSET_PATH "Assets\\Maps\\"
-#else
-#define MAP_ASSET_PATH "Assets/Maps/"
-#endif

@@ -89,6 +89,11 @@ public:
         m_mComponents.erase(Type);
     }
 
+    const std::unordered_map<std::type_index, std::unique_ptr<IComponent>>& GetComponents() const
+    {
+        return m_mComponents;
+    };
+
 private:
     EntityID m_uiID;
     std::string m_stName;

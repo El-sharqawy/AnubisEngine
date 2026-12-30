@@ -586,8 +586,8 @@ struct SVector2Di
 	 */
 	SVector2Di& operator+=(const float Val)
 	{
-		x += Val;
-		y += Val;
+		x += static_cast<int32_t>(Val);
+		y += static_cast<int32_t>(Val);
 		return (*this);
 	}
 
@@ -599,8 +599,8 @@ struct SVector2Di
 	 */
 	SVector2Di& operator-=(const float Val)
 	{
-		x -= Val;
-		y -= Val;
+		x -= static_cast<int32_t>(Val);
+		y -= static_cast<int32_t>(Val);
 		return (*this);
 	}
 

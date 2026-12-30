@@ -33,6 +33,11 @@ public:
         int32_t vertexOffset = 0,
         uint32_t firstInstance = 0) override;
 
+    void DrawIndexedIndirect(IBuffer* indirectBuffer,
+        uint64_t offset,
+        uint32_t drawCount,
+        uint32_t stride = sizeof(SDrawIndexedIndirectCommand)) override;
+
 private:
     VkCommandBuffer GetActiveCommandBuffer() const;
 

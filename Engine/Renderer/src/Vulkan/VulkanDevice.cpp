@@ -150,6 +150,7 @@ bool CVulkanDevice::CreateLogicalDevice()
 
 	VkPhysicalDeviceFeatures enabledFeatures{};
 	enabledFeatures.samplerAnisotropy = VK_TRUE; // This is the crucial fix
+	enabledFeatures.multiDrawIndirect = VK_TRUE; // Enable Indirect Drawing
 
 	VkDeviceCreateInfo deviceCreateInfo{};
 	deviceCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
@@ -278,6 +279,11 @@ bool CVulkanDevice::IsDeviceSuitable(VkPhysicalDevice device)
 	VkPhysicalDeviceFeatures features{};
 	vkGetPhysicalDeviceFeatures(device, &features);
 
+	if (features.multiDrawIndirect == VK_FALSE)
+	{
+		syswarn("Warning: Multi Draw Indirect is not supported on this device");
+	}
+
 	if (properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU || features.geometryShader == VK_FALSE)
 	{
 		return (false);
@@ -304,15 +310,22 @@ bool CVulkanDevice::IsDeviceSuitable(VkPhysicalDevice device)
 	}
 
 	// check our needed extension
-	for (auto& extension : extensionProperties)
+	bool hasSwapchain = false;
+	for (const auto& extension : extensionProperties)
 	{
-		if (strcmp(extension.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0)
+		if (std::strcmp(extension.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0)
 		{
-			return (true);
+			hasSwapchain = true;
+			break;
 		}
 	}
 
-	return (false);
+	if (!hasSwapchain)
+	{
+		return false;
+	}
+
+	return (true);
 }
 
 SQueueFamilyIndices CVulkanDevice::FindFamilyIndices(VkPhysicalDevice device)

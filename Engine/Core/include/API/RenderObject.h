@@ -46,7 +46,7 @@ struct SRenderInstance
 
     uint32_t skinPaletteFirstMatrix = UINT32_MAX;
     uint32_t skinMatrixCount = 0;
-    uint32_t flags = 0;
+    uint32_t flags = 0; // ERenderItemFlags
 
     float depth = 0.0f;
     uint64_t sortKey = 0;

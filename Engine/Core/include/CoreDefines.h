@@ -60,6 +60,15 @@
 
 #define DEFAULT_WEAPON_PATH "Assets/Models/Weapons/00180.fbx"
 
+// Terrain Data Script Types
+#define TERRAIN_PROPERTIES_SCRIPT "AnubisTerrainProperties"
+#define MAP_SETTINGS_SCRIPT "AnubisMapSettings"
+#if defined(_WIN32) || defined(_WIN64)
+#define MAP_ASSET_PATH "Assets\\Maps\\"
+#else
+#define MAP_ASSET_PATH "Assets/Maps/"
+#endif
+
 #define COLOR_TEXTURE_UNIT              GL_TEXTURE0
 #define COLOR_TEXTURE_UNIT_INDEX        0
 #define SHADOW_TEXTURE_UNIT             GL_TEXTURE1

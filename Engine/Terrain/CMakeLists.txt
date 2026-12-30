@@ -16,13 +16,24 @@ endif()
 # Set all sources recursively
 set(Terrain_Sources
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Terrain/Terrain.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Terrain/TerrainAccessors.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Terrain/TerrainLoad.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Terrain/TerrainPatch.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TerrainManager/TerrainManager.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TerrainManager/TerrainManagerMap.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TerrainMap/TerrainMap.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TerrainMap/TerrainMapAccessors.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TerrainMap/TerrainMapLoad.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TerrainRenderer/TerrainRenderer.cpp
 )
 
 set(Terrain_Headers
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Terrain/Terrain.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Terrain/TerrainData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/Include/Terrain/TerrainPatch.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Include/TerrainManager/TerrainManager.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Include/TerrainMap/TerrainMap.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/Include/TerrainRenderer/TerrainRenderer.h
 )
 
 add_library(Terrain STATIC)

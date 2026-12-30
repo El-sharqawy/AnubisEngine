@@ -62,7 +62,7 @@ void CStaticMeshComponent::Update(float deltaTime)
     // do nothing
 }
 
-bool CStaticMeshComponent::BuildRenderItemsNew(std::vector<SRenderInstance>& renderInstances)
+void CStaticMeshComponent::CollectRenderItems(std::vector<SRenderInstance>& renderInstances)
 {
     Matrix4 matActor(1.0f);
     if (m_pOwnerEntity->HasComponent<CTransformComponent>())

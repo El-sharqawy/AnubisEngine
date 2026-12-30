@@ -7,12 +7,14 @@ void CTerrain::Initialize()
 	m_stTerrainName = "AreaTerrain";	// Terrain Name
 	m_bReady = false;					// Is Terrain Ready
 	m_iTerrainNum = -1;					// Terrain Number
-	m_iTerrCoordX = m_iTerrCoordZ = 0;	// Terrain Coordinates
+	m_gTerrCoord.x = m_gTerrCoord.z = 0;	// Terrain Coordinates
 
 	// Initialize Terrain Patches
 	m_vecTerrainPatches.resize(PATCH_XCOUNT * PATCH_ZCOUNT);
 
 	m_pParentMap = nullptr; // Parent Terrain Map
+
+	m_pHeightMap = AnubisNew(CGrid<float>, MEM_TAG_TERRAIN);
 }
 
 void CTerrain::Clear()
@@ -20,12 +22,13 @@ void CTerrain::Clear()
 	m_stTerrainName = "AreaTerrain";	// Terrain Name
 	m_bReady = false;					// Is Terrain Ready
 	m_iTerrainNum = -1;					// Terrain Number
-	m_iTerrCoordX = m_iTerrCoordZ = 0;	// Terrain Coordinates
+	m_gTerrCoord.x = m_gTerrCoord.z = 0;	// Terrain Coordinates
 
 	// Initialize Terrain Patches
 	m_vecTerrainPatches.resize(PATCH_XCOUNT * PATCH_ZCOUNT);
 
 	m_pParentMap = nullptr; // Parent Terrain Map
+	AnubisSafeDelete(m_pHeightMap);
 }
 
 void CTerrain::GenerateTerrainPatches()
@@ -55,8 +58,8 @@ void CTerrain::GenerateTerrainPatches(int32_t patchX, int32_t patchZ)
 	const int32_t startX = patchX * PATCH_XSIZE;
 	const int32_t startZ = patchZ * PATCH_ZSIZE;
 
-	float baseWorldX = static_cast<float>(m_iTerrCoordX * XSIZE * CELL_SCALE) + static_cast<float>(startX * CELL_SCALE);
-	float baseWorldZ = static_cast<float>(m_iTerrCoordZ * ZSIZE * CELL_SCALE) + static_cast<float>(startZ * CELL_SCALE);
+	float baseWorldX = static_cast<float>(m_gTerrCoord.x * XSIZE * CELL_SCALE) + static_cast<float>(startX * CELL_SCALE);
+	float baseWorldZ = static_cast<float>(m_gTerrCoord.z * ZSIZE * CELL_SCALE) + static_cast<float>(startZ * CELL_SCALE);
 
 	float fPatchXSizeMeters = PATCH_XSIZE * CELL_SCALE;
 	float fPatchZSizeMeters = PATCH_ZSIZE * CELL_SCALE;
@@ -114,25 +117,32 @@ void CTerrain::GenerateTerrainPatches(int32_t patchX, int32_t patchZ)
 	patch.SetUpdateNeed(false);
 }
 
-void CTerrain::AppendTerrainRenderData(std::vector<SDrawElementsIndirectCommand>& globalCmds)
+void CTerrain::AppendTerrainRenderData(const SFrustumCulling& frustum, std::vector<SDrawIndexedIndirectCommand>& outCmds) const
 {
-	for (auto& patch : m_vecTerrainPatches)
+	for (uint32_t i = 0; i < static_cast<uint32_t>(m_vecTerrainPatches.size()); ++i) 
 	{
+		const CTerrainPatch& patch = m_vecTerrainPatches[i];
+		if (!patch.IsVisible(frustum))
+		{
+			continue;
+		}
+
 		// Prepare Drawing command
-		SDrawElementsIndirectCommand cmd{};
+		DrawIndexedIndirectCommand cmd{};
 
 		// 1. How many indices to draw
-		cmd.count = patch.GetIndexCount();
+		cmd.indexCount = patch.GetIndexCount();
 		cmd.instanceCount = 1;
 
 		// Add the EBO bookmark
-		cmd.firstIndex = patch.GetIndexOffset();
+		cmd.firstIndex = PATCH_VERTEX_COUNT;
 
 		// Tell the GPU where this terrain's vertices start in the VBO
-		cmd.baseVertex = patch.GetVertexOffset();
+		cmd.vertexOffset = static_cast<int32_t>(i * PATCH_VERTEX_COUNT);;
 
-		cmd.baseInstance = 0;
+		cmd.firstIndex = i; // accessible as gl_BaseInstance / gl_InstanceIndex in shader if needed
 
-		globalCmds.push_back(cmd);
+		outCmds.push_back(cmd);
 	}
 }
+

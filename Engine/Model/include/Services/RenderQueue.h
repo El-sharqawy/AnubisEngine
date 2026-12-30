@@ -13,7 +13,7 @@ public:
 
 	const std::vector<SRenderInstance>& GetRenderItems() const;
 	void SubmitRenderItem(const SRenderInstance& renderItem);
-	void SubimtRenderItems(const std::vector<SRenderInstance>& vRenderItems);
+	void SubmitRenderItems(const std::vector<SRenderInstance>& vRenderItems);
 	void SortRenderItems();
 
 private:

@@ -21,9 +21,9 @@ public:
 	const std::vector<SAttachment>& GetAttachments() const;
 	std::vector<SAttachment>& GetAttachments();
 
-	void Update(float deltaTime);
+	void Update(float deltaTime) override;
+	void CollectRenderItems(std::vector<SRenderInstance>& renderInstances) override;
 
-	bool BuildRenderItemsNew(std::vector<SRenderInstance>& renderInstances);
 	bool AppendRenderItem(const Matrix4& matActor, std::vector<SRenderInstance>& renderInstances) const;
 	bool AppendAttachemntsRenderItems(const Matrix4& matActor, const std::vector<SAttachment>& attachments, std::vector<SRenderInstance>& renderInstances);
 

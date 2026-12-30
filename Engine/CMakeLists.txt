@@ -55,6 +55,7 @@ target_precompile_headers(Engine
 target_link_libraries(Engine
     PUBLIC
         Math
+        ImgUI
         Core
         Model
         Renderer
@@ -67,6 +68,7 @@ target_link_libraries(Engine
 )
 
 add_subdirectory(Math)
+add_subdirectory(ImgUI)
 add_subdirectory(Core)
 add_subdirectory(Model)
 add_subdirectory(Renderer)

@@ -40,20 +40,8 @@ public:
 	void SetIndexCount(uint32_t indexCount);
 	uint32_t GetIndexCount() const;
 
-	void SetIndexOffset(uint32_t indexOffset);
-	uint32_t GetIndexOffset() const;
-
-	void SetVertexOffset(uint32_t vertexOffset);
-	uint32_t GetVertexOffset() const;
-
 	void SetWaterIndexCount(uint32_t indexCount);
 	uint32_t GetWaterIndexCount() const;
-
-	void SetWaterIndexOffset(uint32_t indexOffset);
-	uint32_t GetWaterIndexOffset() const;
-
-	void SetWaterVertexOffset(uint32_t vertexOffset);
-	uint32_t GetWaterVertexOffset() const;
 
 	void SetUpdateNeed(bool bNeedsUpdate);
 	bool IsUpdateNeeded() const;
@@ -99,12 +87,8 @@ private:
 
 	// draw parameters
 	uint32_t m_uiIndexCount = PATCH_INDEX_COUNT;
-	uint32_t m_uiIndexOffset = 0;  // firstIndex
-	uint32_t m_uiVertexOffset = 0; // baseVertex
 
 	uint32_t m_uiWaterIndexCount = PATCH_INDEX_COUNT;
-	uint32_t m_uiWaterIndexOffset = 0; // firstIndex
-	uint32_t m_uiWaterVertexOffset = 0; // baseVertex
 
 	bool m_bUpdateNeeded = true; // Does this patch need to be updated?
 	bool m_bIsWaterPatch = false; // Is this patch a water patch?

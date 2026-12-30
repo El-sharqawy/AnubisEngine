@@ -3,6 +3,7 @@
 #include "Services/ActorsManager.h"
 #include "Entity/TransformComponent.h"
 #include "Entity/SkeletalMeshComponent.h"
+#include "Entity/StaticMeshComponent.h"
 #include "EngineMath.h"
 #include "EngineMathQuaternion.h"
 #include "Services/RenderQueue.h"
@@ -64,24 +65,33 @@ void CSceneManager::Update(float deltaTime)
             continue;
         }
 
-        auto* pActorAsset = pEntity->GetComponent<CSkeletalMeshComponent>();
-
-        if (inputMgr.IsKeyDown(EInputKey::KEY_1))
+        if (auto* pSkeletalMesh = pEntity->GetComponent<CSkeletalMeshComponent>())
         {
-            pActorAsset->GetAnimator()->SetUpdating(false);
-        }
-        if (inputMgr.IsKeyDown(EInputKey::KEY_2))
-        {
-            pActorAsset->GetAnimator()->SetUpdating(true);
+            if (inputMgr.IsKeyDown(EInputKey::KEY_1))
+            {
+                pSkeletalMesh->GetAnimator()->SetUpdating(false);
+            }
+            if (inputMgr.IsKeyDown(EInputKey::KEY_2))
+            {
+                pSkeletalMesh->GetAnimator()->SetUpdating(true);
+            }
+
         }
 
-        pActorAsset->Update(deltaTime);
+        for (const auto& [type, pComponent] : pEntity->GetComponents())
+        {
+            if (pComponent)
+            {
+                pComponent->Update(deltaTime);
+            }
+        }
     }
 }
 
 void CSceneManager::Render()
 {
     auto& renderQueue = CServiceLocator::Get<CRenderQueue>();
+    std::vector<SRenderInstance> renderInstances{};
 
     for (const auto& pEntity : m_pScene->GetEntities())
     {
@@ -90,10 +100,19 @@ void CSceneManager::Render()
             continue;
         }
 
-        auto* pActorAsset = pEntity->GetComponent<CSkeletalMeshComponent>();
+        renderInstances.clear();
 
-        std::vector<SRenderInstance> renderInstances{};
-        pActorAsset->BuildRenderItemsNew(renderInstances);
-        renderQueue.SubimtRenderItems(renderInstances);
+        for (const auto& [type, pComponent] : pEntity->GetComponents())
+        {
+            if (pComponent)
+            {
+                pComponent->CollectRenderItems(renderInstances);
+            }
+        }
+
+        if (!renderInstances.empty())
+        {
+            renderQueue.SubmitRenderItems(renderInstances);
+        }
     }
 }

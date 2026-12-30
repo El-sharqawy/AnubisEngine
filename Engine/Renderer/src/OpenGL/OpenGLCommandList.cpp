@@ -156,3 +156,15 @@ void COpenGLCommandList::DrawIndexed(uint32_t indexCount, uint32_t instanceCount
 		glDrawElementsBaseVertex(GL_TRIANGLES, indexCount, indexType, pIndicesOffset, vertexOffset);
 	}
 }
+
+void COpenGLCommandList::DrawIndexedIndirect(IBuffer* indirectBuffer, uint64_t offset, uint32_t drawCount, uint32_t stride)
+{
+	if (!indirectBuffer || drawCount == 0)
+	{
+		return;
+	}
+
+	COpenGLBuffer* glBuf = static_cast<COpenGLBuffer*>(indirectBuffer);
+	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, glBuf->GetBufferID());
+	glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, reinterpret_cast<const void*>(static_cast<uintptr_t>(offset)), static_cast<GLsizei>(drawCount), static_cast<GLsizei>(stride));
+}

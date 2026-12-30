@@ -16,6 +16,8 @@
 #include "Services/RenderQueue.h"
 #include "Services/SkinPaletteManager.h"
 #include "Core/SceneManager.h"
+#include "TerrainManager/TerrainManager.h"
+#include "TerrainRenderer/TerrainRenderer.h"
 
 #define AnubisInstance(T)				CServiceLocator::Instance().Get<T>()
 #define AnubisInstancePtr(T)			CServiceLocator::Instance().GetPtr<T>()
@@ -52,6 +54,7 @@ public:
 
 	CIRenderDevice* CreateRenderDevice(EGraphicsAPI graphicsAPI);
 	void SwitchGraphicsAPI(EGraphicsAPI graphicsAPI);
+	CTerrainManager* GetTerrainManager();
 
 	// Service Locators
 protected:
@@ -75,6 +78,10 @@ protected:
 	CRenderQueue render_queue;
 	CSceneManager scene_manager;
 	CSkinPaletteManager skin_palette_manager;
+
+	// Terrain
+	CTerrainRenderer terrain_renderer;
+	CTerrainManager terrain_manager;
 
 private:
 	bool m_bIsRunning = true;

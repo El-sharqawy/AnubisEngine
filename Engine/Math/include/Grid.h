@@ -76,6 +76,7 @@ public:
 	 */
 	explicit CGrid(int32_t iColumns, int32_t iRows, T initValue)	// Use explicit to prevent accidental conversions
 	{
+		fprintf(stderr, "Initialized Grid %d %d (%d)\n", iColumns, iRows, (int)initValue);
 		Initialize(iColumns, iRows, initValue);
 	}
 
@@ -89,6 +90,7 @@ public:
 	 */
 	explicit CGrid(int32_t iColumns, int32_t iRows)	// Use explicit to prevent accidental conversions
 	{
+		fprintf(stderr, "Initialized Grid %d %d\n", iColumns, iRows);
 		Initialize(iColumns, iRows);
 	}
 
@@ -620,14 +622,14 @@ public:
 		// Validation checks
 		if (!IsInitialized())
 		{
-			fprintf(stderr, "CGrid::SaveToFile - Grid is not initialized.\n");
+			fprintf(stderr, "CGrid::SaveToFile - Grid is not initialized.");
 			return (false);
 		}
 
 		// Ensure grid data is valid
 		if (!m_pGridData)
 		{
-			fprintf(stderr, "CGrid::SaveToFile - Grid data is null.\n");
+			fprintf(stderr, "CGrid::SaveToFile - Grid data is null.");
 			return (false);
 		}
 
@@ -637,7 +639,7 @@ public:
 		// Check if the file opened successfully
 		if (!sFile.is_open())
 		{
-			fprintf(stderr, "CGrid::SaveToFile - Failed to open file: %s\n", fileName.c_str());
+			fprintf(stderr, "CGrid::SaveToFile - Failed to open file: %s", fileName.c_str());
 			return (false);
 		}
 
@@ -668,7 +670,7 @@ public:
 		// Check if the file opened successfully
 		if (!sFile.is_open())
 		{
-			fprintf(stderr, "CGrid::SaveToFile - Failed to open file: %s\n", fileName.c_str());
+			fprintf(stderr, "CGrid::SaveToFile - Failed to open file: %s", fileName.c_str());
 			return (false);
 		}
 
@@ -678,7 +680,7 @@ public:
 		const uint32_t EXPECTED_MAGIC_NUMBER = 0x47726964; // Grid in Hex
 		if (magicNumber != EXPECTED_MAGIC_NUMBER)
 		{
-			fprintf(stderr, "CGrid::LoadFromFile - Invalid file format: %s\n", fileName.c_str());
+			fprintf(stderr, "CGrid::LoadFromFile - Invalid file format: %s", fileName.c_str());
 			sFile.close();
 			return (false);
 		}
@@ -692,7 +694,7 @@ public:
 		// 3. Re-initialize the grid to match the file's dimensions
 		if (!Initialize(iColumns, iRows))
 		{
-			fprintf(stderr, "CGrid::LoadFromFile - Failed to initialize grid.\n");
+			fprintf(stderr, "CGrid::LoadFromFile - Failed to initialize grid.");
 			sFile.close();
 			return (false);
 		}
